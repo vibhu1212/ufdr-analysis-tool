@@ -10,6 +10,7 @@ import streamlit as st
 import pandas as pd
 import time
 from datetime import datetime
+from itertools import islice
 
 # Import backend modules
 try:
@@ -253,13 +254,36 @@ def render_chat_interface(selected_cases: list[str]):
         st.session_state.messages = []
 
     # Display existing chat history
-    for message in st.session_state.messages:
-        display_chat_message(
-            message["role"],
-            message["content"],
-            message.get("citations"),
-            message.get("query_type", ""),
-        )
+    if not st.session_state.messages:
+        # UX Empty State
+        st.markdown("""
+        <div style="text-align: center; padding: 4rem; color: var(--text-tertiary);">
+            <h3>💬 Forensic Chat Ready</h3>
+            <p style="margin-bottom: 2rem;">Ask natural language questions about the selected case(s).</p>
+            <div style="display: flex; flex-direction: column; gap: 1rem; max-width: 600px; margin: 0 auto; text-align: left;">
+                <div style="padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.02);">
+                    <strong>💡 Try asking:</strong><br/>
+                    "Show me all messages containing cryptocurrency addresses"
+                </div>
+                <div style="padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.02);">
+                    <strong>💡 Try asking:</strong><br/>
+                    "List communications with foreign phone numbers in the last month"
+                </div>
+                <div style="padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.02);">
+                    <strong>💡 Try asking:</strong><br/>
+                    "Find images shared between midnight and 6 AM"
+                </div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+    else:
+        for message in st.session_state.messages:
+            display_chat_message(
+                message["role"],
+                message["content"],
+                message.get("citations"),
+                message.get("query_type", ""),
+            )
 
     # Chat Input (pinned to bottom by Streamlit)
     if prompt := st.chat_input("Ask about the case evidence…"):
