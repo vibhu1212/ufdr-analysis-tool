@@ -10,6 +10,7 @@ import streamlit as st
 import pandas as pd
 import time
 from datetime import datetime
+import textwrap
 
 # Import backend modules
 try:
@@ -253,13 +254,34 @@ def render_chat_interface(selected_cases: list[str]):
         st.session_state.messages = []
 
     # Display existing chat history
-    for message in st.session_state.messages:
-        display_chat_message(
-            message["role"],
-            message["content"],
-            message.get("citations"),
-            message.get("query_type", ""),
-        )
+    if not st.session_state.messages:
+        empty_state_html = textwrap.dedent("""
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1rem; text-align: center; margin-bottom: 2rem;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">🔎</div>
+            <h3 style="margin-top: 0; margin-bottom: 0.5rem; font-weight: 600;">Start Your Investigation</h3>
+            <p style="margin-bottom: 1.5rem; max-width: 400px; line-height: 1.5;">Ask questions about the evidence, search for specific contacts, or find connections between entities.</p>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; width: 100%; max-width: 400px;">
+                <div style="padding: 0.75rem; border-radius: 6px; font-size: 0.9rem; text-align: left; background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2);">
+                    <strong>Try:</strong> "Show me all messages regarding the meeting on Tuesday"
+                </div>
+                <div style="padding: 0.75rem; border-radius: 6px; font-size: 0.9rem; text-align: left; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2);">
+                    <strong>Try:</strong> "Find contacts associated with 555-0199"
+                </div>
+                <div style="padding: 0.75rem; border-radius: 6px; font-size: 0.9rem; text-align: left; background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.2);">
+                    <strong>Try:</strong> "Summarize the call history with John Doe"
+                </div>
+            </div>
+        </div>
+        """)
+        st.markdown(empty_state_html, unsafe_allow_html=True)
+    else:
+        for message in st.session_state.messages:
+            display_chat_message(
+                message["role"],
+                message["content"],
+                message.get("citations"),
+                message.get("query_type", ""),
+            )
 
     # Chat Input (pinned to bottom by Streamlit)
     if prompt := st.chat_input("Ask about the case evidence…"):
