@@ -5,7 +5,8 @@ Provides a ChatGPT-style conversational UI with:
 - Table rendering for structured data (contacts, calls, messages)
 - Rich media evidence cards for unstructured data
 """
-import sys
+from itertools import islice
+import textwrap
 import streamlit as st
 import pandas as pd
 import time
@@ -170,10 +171,10 @@ def _render_chart(citations: list[dict], data_type: str):
     # Resample by hour or day depending on range
     if (max(timestamps) - min(timestamps)).days > 2:
         resampled = df.set_index("Time").resample("d").count().reset_index()
-        x_label = "Date"
+        # x_label = "Date"
     else:
         resampled = df.set_index("Time").resample("h").count().reset_index()
-        x_label = "Time (Hourly)"
+        # x_label = "Time (Hourly)"
 
     st.caption(f"📈 {data_type.title()} Activity Over Time")
     st.line_chart(resampled, x="Time", y="Count", color="#2ecc71")
@@ -253,13 +254,27 @@ def render_chat_interface(selected_cases: list[str]):
         st.session_state.messages = []
 
     # Display existing chat history
-    for message in st.session_state.messages:
-        display_chat_message(
-            message["role"],
-            message["content"],
-            message.get("citations"),
-            message.get("query_type", ""),
-        )
+    if not st.session_state.messages:
+        col1, col2, col3 = st.columns([1, 2, 1])
+        with col2:
+            st.markdown("<br><br><br>", unsafe_allow_html=True)
+            st.markdown("<h1 style='text-align: center; font-size: 3rem;'>💬</h1>", unsafe_allow_html=True)
+            st.markdown("<h3 style='text-align: center;'>Start Your Investigation</h3>", unsafe_allow_html=True)
+            st.markdown("<p style='text-align: center; color: gray;'>Ask questions about the extracted forensic data. The AI will search across messages, contacts, calls, and locations to find relevant evidence.</p>", unsafe_allow_html=True)
+
+            st.markdown("<br>", unsafe_allow_html=True)
+            st.info('💡 **Try asking:** "Show me all messages with John Doe"')
+            st.info('💡 **Try asking:** "Where was the device on October 5th?"')
+            st.info('💡 **Try asking:** "Find references to the meeting"')
+            st.markdown("<br><br><br>", unsafe_allow_html=True)
+    else:
+        for message in st.session_state.messages:
+            display_chat_message(
+                message["role"],
+                message["content"],
+                message.get("citations"),
+                message.get("query_type", ""),
+            )
 
     # Chat Input (pinned to bottom by Streamlit)
     if prompt := st.chat_input("Ask about the case evidence…"):
