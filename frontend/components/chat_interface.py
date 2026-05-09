@@ -5,11 +5,11 @@ Provides a ChatGPT-style conversational UI with:
 - Table rendering for structured data (contacts, calls, messages)
 - Rich media evidence cards for unstructured data
 """
-import sys
 import streamlit as st
 import pandas as pd
 import time
 from datetime import datetime
+from itertools import islice
 
 # Import backend modules
 try:
@@ -260,6 +260,29 @@ def render_chat_interface(selected_cases: list[str]):
             message.get("citations"),
             message.get("query_type", ""),
         )
+
+    # Display empty state if no messages
+    if not st.session_state.messages:
+        import textwrap
+        empty_state_html = textwrap.dedent("""
+        <div style="text-align: center; padding: 3rem 1rem;">
+            <h3>💬 AI Investigation Assistant</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 2rem;">I can analyze evidence, find connections, and summarize case files. Try asking:</p>
+            <div class="analysis-card accent-blue" style="margin: 0.5rem auto; max-width: 600px; text-align: left; cursor: default;">
+                <span style="font-size: 1.2rem; margin-right: 0.5rem;">🔍</span>
+                "Summarize the recent communications between John and Mary"
+            </div>
+            <div class="analysis-card accent-purple" style="margin: 0.5rem auto; max-width: 600px; text-align: left; cursor: default;">
+                <span style="font-size: 1.2rem; margin-right: 0.5rem;">📍</span>
+                "What are the most frequent locations visited?"
+            </div>
+            <div class="analysis-card accent-green" style="margin: 0.5rem auto; max-width: 600px; text-align: left; cursor: default;">
+                <span style="font-size: 1.2rem; margin-right: 0.5rem;">📞</span>
+                "Show me all calls from unknown numbers"
+            </div>
+        </div>
+        """)
+        st.markdown(empty_state_html, unsafe_allow_html=True)
 
     # Chat Input (pinned to bottom by Streamlit)
     if prompt := st.chat_input("Ask about the case evidence…"):
