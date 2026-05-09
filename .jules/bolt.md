@@ -1,3 +1,6 @@
 ## 2025-04-07 - [Optimize Database Batch Inserts]
 **Learning:** During database ingestion in `ingest/database_writer.py`, iterating over records and firing off a `SELECT` statement per record to check for duplicates created a severe N+1 problem. This slowed down ingestion significantly.
 **Action:** Replaced the N+1 `SELECT` statements with a batch pre-fetch strategy. Specifically, chunked records (e.g., 400 at a time) and used an `OR` chained query to load existing keys into memory for O(1) duplicate checking. This honors the SQLite parameter limit (<999) while radically reducing the number of round trips. Next time, always avoid N+1 database operations inside iteration blocks, especially during batch operations.
+## 2025-05-09 - [Optimize Pandas Unique Count Calculations]
+**Learning:** During analysis of large communication graphs, custom lambda functions combining sets (e.g., `lambda x: len(set(x))`) for calculating unique contacts inside Pandas `groupby.apply()` are extremely slow due to the overhead of executing Python bytecode on every group.
+**Action:** Always prefer vectorized Pandas methods like `.nunique()`. When needing a unique count across multiple columns, it is significantly faster to concatenate the columns first (`pd.concat`) and then `groupby().nunique()` rather than performing row-wise or group-wise Python set unions.
