@@ -265,10 +265,18 @@ def ingest_ufdr_data(extract_dir, filename, case_metadata):
                 for table in tables:
                     if table == 'sqlite_sequence':
                         continue
+
+                    # Security check: validate table name to prevent SQL injection
+                    if not table.isidentifier():
+                        st.warning(f"  ⚠️ Skipped {table}: Invalid table name")
+                        logger.warning(f"Invalid table name detected: {table}")
+                        continue
+
+                    safe_table = f'"{table}"'
                     
                     try:
                         # Get table schema from source
-                        source_cursor.execute(f"PRAGMA table_info({table})")
+                        source_cursor.execute(f"PRAGMA table_info({safe_table})")
                         source_columns_info = source_cursor.fetchall()
                         source_column_names = [col[1] for col in source_columns_info]
                         
@@ -288,12 +296,12 @@ def ingest_ufdr_data(extract_dir, filename, case_metadata):
                                 target_column_names = source_column_names
                         else:
                             # Get target table schema
-                            cursor.execute(f"PRAGMA table_info({table})")
+                            cursor.execute(f"PRAGMA table_info({safe_table})")
                             target_columns_info = cursor.fetchall()
                             target_column_names = [col[1] for col in target_columns_info]
                         
                         # Fetch all data from source
-                        source_cursor.execute(f"SELECT * FROM {table}")
+                        source_cursor.execute(f"SELECT * FROM {safe_table}")
                         rows = source_cursor.fetchall()
                         
                         if rows:
