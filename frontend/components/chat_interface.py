@@ -9,6 +9,7 @@ import sys
 import streamlit as st
 import pandas as pd
 import time
+import textwrap
 from datetime import datetime
 
 # Import backend modules
@@ -252,14 +253,34 @@ def render_chat_interface(selected_cases: list[str]):
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
-    # Display existing chat history
-    for message in st.session_state.messages:
-        display_chat_message(
-            message["role"],
-            message["content"],
-            message.get("citations"),
-            message.get("query_type", ""),
-        )
+    # Display existing chat history or empty state
+    if not st.session_state.messages:
+        empty_state_html = textwrap.dedent("""
+        <div class="analysis-card accent-blue" style="text-align: center; padding: 3rem 2rem; margin: 2rem 0;">
+            <h3 style="margin-bottom: 1rem;">💬 Ready to Analyze Case Evidence</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 2rem;">Try asking questions like:</p>
+            <div style="display: flex; flex-direction: column; gap: 0.8rem; align-items: center;">
+                <div style="padding: 0.8rem 1.5rem; border-radius: 20px; background: var(--bg-secondary); border: 1px solid var(--border-color); font-size: 0.95em; width: fit-content; color: var(--text-primary);">
+                    "Show me the last 5 messages from the suspect"
+                </div>
+                <div style="padding: 0.8rem 1.5rem; border-radius: 20px; background: var(--bg-secondary); border: 1px solid var(--border-color); font-size: 0.95em; width: fit-content; color: var(--text-primary);">
+                    "Who did John call the most?"
+                </div>
+                <div style="padding: 0.8rem 1.5rem; border-radius: 20px; background: var(--bg-secondary); border: 1px solid var(--border-color); font-size: 0.95em; width: fit-content; color: var(--text-primary);">
+                    "Find any locations mentioned in texts yesterday"
+                </div>
+            </div>
+        </div>
+        """)
+        st.markdown(empty_state_html, unsafe_allow_html=True)
+    else:
+        for message in st.session_state.messages:
+            display_chat_message(
+                message["role"],
+                message["content"],
+                message.get("citations"),
+                message.get("query_type", ""),
+            )
 
     # Chat Input (pinned to bottom by Streamlit)
     if prompt := st.chat_input("Ask about the case evidence…"):
