@@ -154,7 +154,9 @@ class GraphExporter:
         # Daily statistics
         daily_stats = all_comms.groupby('date').agg({
             'timestamp': 'count',
-            'sender_digits': lambda x: len(set(x)),
+            # ⚡ Bolt Optimization: Use Pandas-native 'nunique' instead of lambda x: len(set(x))
+            # C-optimized unique counting provides significant speedup for large datasets
+            'sender_digits': 'nunique',
             'is_weekend': 'first',
             'is_late_night': 'sum'
         }).reset_index()
