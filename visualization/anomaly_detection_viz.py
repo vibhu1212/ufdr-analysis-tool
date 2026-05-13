@@ -470,9 +470,12 @@ class AnomalyDetector:
         daily_volume = all_comms.groupby('date').size()
         
         # Calculate unique contacts per day
-        daily_unique = all_comms.groupby('date').apply(
-            lambda x: len(set(x['sender_digits']) | set(x['receiver_digits']))
-        )
+        # ⚡ Bolt Optimization: Use pd.concat and nunique instead of row-wise apply with lambda and set unions.
+        # This pushes iteration to C-level and avoids Python function call overhead for significant speedup.
+        daily_unique = pd.concat([
+            all_comms[['date', 'sender_digits']].rename(columns={'sender_digits': 'contact'}),
+            all_comms[['date', 'receiver_digits']].rename(columns={'receiver_digits': 'contact'})
+        ]).groupby('date')['contact'].nunique()
         
         # Calculate rolling statistics
         rolling_vol = daily_volume.rolling(window=window_days, min_periods=1)
