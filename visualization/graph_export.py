@@ -152,9 +152,11 @@ class GraphExporter:
         all_comms['is_late_night'] = (all_comms['hour'] >= 23) | (all_comms['hour'] <= 5)
         
         # Daily statistics
+        # ⚡ Bolt Optimization: Replaced lambda function with native 'nunique' string.
+        # This leverages Pandas/NumPy C-extensions directly, avoiding Python function overhead.
         daily_stats = all_comms.groupby('date').agg({
             'timestamp': 'count',
-            'sender_digits': lambda x: len(set(x)),
+            'sender_digits': 'nunique',
             'is_weekend': 'first',
             'is_late_night': 'sum'
         }).reset_index()
