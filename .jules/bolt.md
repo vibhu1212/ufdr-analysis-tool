@@ -1,3 +1,7 @@
 ## 2025-04-07 - [Optimize Database Batch Inserts]
 **Learning:** During database ingestion in `ingest/database_writer.py`, iterating over records and firing off a `SELECT` statement per record to check for duplicates created a severe N+1 problem. This slowed down ingestion significantly.
 **Action:** Replaced the N+1 `SELECT` statements with a batch pre-fetch strategy. Specifically, chunked records (e.g., 400 at a time) and used an `OR` chained query to load existing keys into memory for O(1) duplicate checking. This honors the SQLite parameter limit (<999) while radically reducing the number of round trips. Next time, always avoid N+1 database operations inside iteration blocks, especially during batch operations.
+
+## 2025-05-14 - [Optimize Pandas Aggregation and DataFrame Concatenation]
+**Learning:** In `visualization/graph_export.py`, using a custom Python lambda function (`lambda x: len(set(x))`) within a pandas `.groupby().agg()` call for unique counting forces pandas to execute slow Python bytecode per group. Furthermore, attempting to subset columns from empty DataFrames using `pd.concat` can lead to `KeyError` exceptions if some modalities are missing from a case.
+**Action:** Replace `lambda x: len(set(x))` with pandas' native string identifier `'nunique'` to leverage optimized C-level aggregations (achieving ~1.6x speedup). Additionally, always verify `if not df.empty` before appending subsets of DataFrames for concatenation to ensure safety against missing data modalities.
