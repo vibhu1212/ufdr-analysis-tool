@@ -10,6 +10,7 @@ import streamlit as st
 import pandas as pd
 import time
 from datetime import datetime
+from itertools import islice
 
 # Import backend modules
 try:
@@ -252,7 +253,19 @@ def render_chat_interface(selected_cases: list[str]):
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
-    # Display existing chat history
+    # Display empty state or existing chat history
+    if not st.session_state.messages:
+        with st.container():
+            st.info("👋 Welcome to Unified Search! Select a case to start investigating.")
+            st.markdown("### Try asking about:")
+            col1, col2 = st.columns(2)
+            with col1:
+                st.markdown("- **Contacts:** 'Show me all contacts for John Doe'")
+                st.markdown("- **Messages:** 'What did Alice say to Bob about the meeting?'")
+            with col2:
+                st.markdown("- **Calls:** 'List all missed calls on Tuesday'")
+                st.markdown("- **Locations:** 'Where was the device on Friday evening?'")
+
     for message in st.session_state.messages:
         display_chat_message(
             message["role"],
