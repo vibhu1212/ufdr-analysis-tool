@@ -5,10 +5,10 @@ Provides a ChatGPT-style conversational UI with:
 - Table rendering for structured data (contacts, calls, messages)
 - Rich media evidence cards for unstructured data
 """
-import sys
 import streamlit as st
 import pandas as pd
 import time
+from itertools import islice
 from datetime import datetime
 
 # Import backend modules
@@ -252,14 +252,25 @@ def render_chat_interface(selected_cases: list[str]):
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
-    # Display existing chat history
-    for message in st.session_state.messages:
-        display_chat_message(
-            message["role"],
-            message["content"],
-            message.get("citations"),
-            message.get("query_type", ""),
-        )
+    # Display existing chat history or empty state
+    if not st.session_state.messages:
+        with st.container():
+            st.info(
+                "👋 **Welcome to Unified Search!**\n\n"
+                "Not sure what to ask? Try one of these examples:\n"
+                "- 📞 *Show me all calls involving John Doe*\n"
+                "- 💬 *Find messages about 'meeting at the cafe'*\n"
+                "- 📍 *Where was the device located on October 5th?*\n"
+                "- 📊 *Who are the most frequently contacted numbers?*"
+            )
+    else:
+        for message in st.session_state.messages:
+            display_chat_message(
+                message["role"],
+                message["content"],
+                message.get("citations"),
+                message.get("query_type", ""),
+            )
 
     # Chat Input (pinned to bottom by Streamlit)
     if prompt := st.chat_input("Ask about the case evidence…"):
