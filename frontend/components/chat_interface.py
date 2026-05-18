@@ -166,7 +166,7 @@ def _render_chart(citations: list[dict], data_type: str):
 
     df = pd.DataFrame({"Time": timestamps})
     df["Count"] = 1
-    
+
     # Resample by hour or day depending on range
     if (max(timestamps) - min(timestamps)).days > 2:
         resampled = df.set_index("Time").resample("d").count().reset_index()
@@ -209,18 +209,18 @@ def display_chat_message(role: str, content: str, citations: list | None = None,
 
         if citations and role == "assistant":
             st.markdown("---")
-            
+
             # Determine dominant data type
             data_types = [c.get("data_type", "unknown") for c in citations]
             if data_types:
                 dominant_type = max(set(data_types), key=data_types.count)
             else:
                 dominant_type = "unknown"
-            
+
             # 1. Timeline Chart (for messages/calls)
             if dominant_type in ("message", "call"):
                 _render_chart(citations, dominant_type)
-            
+
             # 2. Map (for locations)
             if dominant_type == "location" or any(c.get("data_type") == "location" for c in citations):
                 _render_map([c for c in citations if c.get("data_type") == "location"])
@@ -251,6 +251,16 @@ def render_chat_interface(selected_cases: list[str]):
     # Initialize chat history
     if "messages" not in st.session_state:
         st.session_state.messages = []
+
+    # Empty state / Onboarding
+    if not st.session_state.messages:
+        with st.container():
+            st.info("👋 **Welcome to the Case Evidence Assistant!**\n\nI can help you analyze forensic data, search through messages, find locations, and discover connections.")
+            st.markdown("Try asking questions like:")
+            st.markdown("- *\"Show me all messages sent by John yesterday\"*")
+            st.markdown("- *\"Where was the suspect on Friday evening?\"*")
+            st.markdown("- *\"Find communications containing 'invoice' or 'payment'\"*")
+            st.markdown("- *\"Summarize the most frequent contacts\"*")
 
     # Display existing chat history
     for message in st.session_state.messages:
