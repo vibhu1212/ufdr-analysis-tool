@@ -253,13 +253,20 @@ def render_chat_interface(selected_cases: list[str]):
         st.session_state.messages = []
 
     # Display existing chat history
-    for message in st.session_state.messages:
-        display_chat_message(
-            message["role"],
-            message["content"],
-            message.get("citations"),
-            message.get("query_type", ""),
-        )
+    if not st.session_state.messages:
+        st.info("👋 Welcome to Forensic Chat! I can analyze messages, calls, media, and location data.")
+        st.markdown("Try asking:")
+        st.markdown("- Who did John communicate with most frequently?")
+        st.markdown("- Show me the timeline of events on January 5th.")
+        st.markdown("- Find all media files containing suspicious activity.")
+    else:
+        for message in st.session_state.messages:
+            display_chat_message(
+                message["role"],
+                message["content"],
+                message.get("citations"),
+                message.get("query_type", ""),
+            )
 
     # Chat Input (pinned to bottom by Streamlit)
     if prompt := st.chat_input("Ask about the case evidence…"):
