@@ -10,6 +10,7 @@ import streamlit as st
 import pandas as pd
 import time
 from datetime import datetime
+from itertools import islice
 
 # Import backend modules
 try:
@@ -253,13 +254,24 @@ def render_chat_interface(selected_cases: list[str]):
         st.session_state.messages = []
 
     # Display existing chat history
-    for message in st.session_state.messages:
-        display_chat_message(
-            message["role"],
-            message["content"],
-            message.get("citations"),
-            message.get("query_type", ""),
+    if not st.session_state.messages:
+        # Empty state / Onboarding
+        st.info("👋 Welcome! You can ask questions in plain English to search the forensic data.")
+        st.markdown(
+            "**Try asking:**\n"
+            "- *\"Show me all messages containing cryptocurrency addresses\"*\n"
+            "- *\"List communications with foreign phone numbers in the last month\"*\n"
+            "- *\"Find all contacts who communicated with +1-555-0123\"*\n"
+            "- *\"Show deleted messages recovered from WhatsApp\"*"
         )
+    else:
+        for message in st.session_state.messages:
+            display_chat_message(
+                message["role"],
+                message["content"],
+                message.get("citations"),
+                message.get("query_type", ""),
+            )
 
     # Chat Input (pinned to bottom by Streamlit)
     if prompt := st.chat_input("Ask about the case evidence…"):
