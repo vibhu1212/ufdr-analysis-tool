@@ -267,8 +267,11 @@ def ingest_ufdr_data(extract_dir, filename, case_metadata):
                         continue
                     
                     try:
+                        # Sentinel Fix: Create safe table name to prevent SQL injection
+                        safe_table = f'"{table.replace("""\"""", """\"\"""")}"'
+
                         # Get table schema from source
-                        source_cursor.execute(f"PRAGMA table_info({table})")
+                        source_cursor.execute(f"PRAGMA table_info({safe_table})")
                         source_columns_info = source_cursor.fetchall()
                         source_column_names = [col[1] for col in source_columns_info]
                         
@@ -288,12 +291,12 @@ def ingest_ufdr_data(extract_dir, filename, case_metadata):
                                 target_column_names = source_column_names
                         else:
                             # Get target table schema
-                            cursor.execute(f"PRAGMA table_info({table})")
+                            cursor.execute(f"PRAGMA table_info({safe_table})")
                             target_columns_info = cursor.fetchall()
                             target_column_names = [col[1] for col in target_columns_info]
                         
                         # Fetch all data from source
-                        source_cursor.execute(f"SELECT * FROM {table}")
+                        source_cursor.execute(f"SELECT * FROM {safe_table}")
                         rows = source_cursor.fetchall()
                         
                         if rows:
@@ -327,9 +330,12 @@ def ingest_ufdr_data(extract_dir, filename, case_metadata):
                             # Build INSERT statement
                             placeholders = ','.join(['?' for _ in final_columns])
                             
+                            # Sentinel Fix: Safe column names to prevent SQL injection
+                            safe_columns = [f'"{col.replace("""\"""", """\"\"""")}"' for col in final_columns]
+
                             # Use OR IGNORE for cases to avoid unique constraint errors
                             conflict_clause = "OR IGNORE" if table == "cases" else "OR REPLACE"
-                            insert_sql = f"INSERT {conflict_clause} INTO {table} ({','.join(final_columns)}) VALUES ({placeholders})"
+                            insert_sql = f"INSERT {conflict_clause} INTO {safe_table} ({','.join(safe_columns)}) VALUES ({placeholders})"
                             
                             # Prepare rows: extract existing columns + append fixed case_id
                             prepared_rows = []
