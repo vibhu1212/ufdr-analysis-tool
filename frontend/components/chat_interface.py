@@ -10,6 +10,7 @@ import streamlit as st
 import pandas as pd
 import time
 from datetime import datetime
+from itertools import islice
 
 # Import backend modules
 try:
@@ -259,6 +260,16 @@ def render_chat_interface(selected_cases: list[str]):
             message["content"],
             message.get("citations"),
             message.get("query_type", ""),
+        )
+
+    # Show empty state if no messages
+    if not st.session_state.messages:
+        st.info("👋 Welcome to the Forensic Chat Assistant!")
+        st.markdown(
+            "Here are some example queries you can try:\n"
+            "- *Show me all messages containing cryptocurrency addresses*\n"
+            "- *List communications with foreign phone numbers in the last month*\n"
+            "- *Find all contacts who communicated with +1-555-0123*"
         )
 
     # Chat Input (pinned to bottom by Streamlit)
