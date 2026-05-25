@@ -253,13 +253,22 @@ def render_chat_interface(selected_cases: list[str]):
         st.session_state.messages = []
 
     # Display existing chat history
-    for message in st.session_state.messages:
-        display_chat_message(
-            message["role"],
-            message["content"],
-            message.get("citations"),
-            message.get("query_type", ""),
+    if not st.session_state.messages:
+        # UX Improvement: Empty state with guidance
+        st.info("👋 Welcome to Unified Search! Here are a few examples of what you can ask:")
+        st.markdown(
+            "- 📱 *\"Show me all messages from John Doe\"*\n"
+            "- 📍 *\"Where was the device located on October 5th?\"*\n"
+            "- 📞 *\"Summarize the phone calls with Alice\"*"
         )
+    else:
+        for message in st.session_state.messages:
+            display_chat_message(
+                message["role"],
+                message["content"],
+                message.get("citations"),
+                message.get("query_type", ""),
+            )
 
     # Chat Input (pinned to bottom by Streamlit)
     if prompt := st.chat_input("Ask about the case evidence…"):
