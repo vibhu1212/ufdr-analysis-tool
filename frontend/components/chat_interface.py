@@ -252,14 +252,26 @@ def render_chat_interface(selected_cases: list[str]):
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
-    # Display existing chat history
-    for message in st.session_state.messages:
-        display_chat_message(
-            message["role"],
-            message["content"],
-            message.get("citations"),
-            message.get("query_type", ""),
+    # Display existing chat history or empty state
+    if not st.session_state.messages:
+        st.info(
+            "👋 Welcome to the Unified Search Chat! Here are some things you can ask:"
         )
+        col1, col2 = st.columns(2)
+        with col1:
+            st.markdown("- *Find messages from John Doe*")
+            st.markdown("- *Show me all contacts*")
+        with col2:
+            st.markdown("- *Did anyone mention 'crypto'?*")
+            st.markdown("- *Show calls longer than 5 minutes*")
+    else:
+        for message in st.session_state.messages:
+            display_chat_message(
+                message["role"],
+                message["content"],
+                message.get("citations"),
+                message.get("query_type", ""),
+            )
 
     # Chat Input (pinned to bottom by Streamlit)
     if prompt := st.chat_input("Ask about the case evidence…"):
