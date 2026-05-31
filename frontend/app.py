@@ -424,22 +424,25 @@ def get_case_statistics(case_id):
         cursor = conn.cursor()
         stats = {}
         
-        # Count messages
-        cursor.execute("SELECT COUNT(*) FROM messages WHERE case_id = ?", (case_id,))
-        stats['messages'] = cursor.fetchone()[0]
+        # ⚡ Bolt Optimization: Batch multiple COUNT queries into a single round-trip
+        # This reduces 4 separate database calls down to 1
+        cursor.execute("""
+            SELECT
+                (SELECT COUNT(*) FROM messages WHERE case_id = ?),
+                (SELECT COUNT(*) FROM calls WHERE case_id = ?),
+                (SELECT COUNT(*) FROM contacts WHERE case_id = ?),
+                (SELECT COUNT(*) FROM media WHERE case_id = ?)
+        """, (case_id, case_id, case_id, case_id))
         
-        # Count calls
-        cursor.execute("SELECT COUNT(*) FROM calls WHERE case_id = ?", (case_id,))
-        stats['calls'] = cursor.fetchone()[0]
-        
-        # Count contacts
-        cursor.execute("SELECT COUNT(*) FROM contacts WHERE case_id = ?", (case_id,))
-        stats['contacts'] = cursor.fetchone()[0]
-        
-        # Count media
-        cursor.execute("SELECT COUNT(*) FROM media WHERE case_id = ?", (case_id,))
-        stats['media'] = cursor.fetchone()[0]
-        
+        counts = cursor.fetchone()
+        if counts:
+            stats['messages'] = counts[0] or 0
+            stats['calls'] = counts[1] or 0
+            stats['contacts'] = counts[2] or 0
+            stats['media'] = counts[3] or 0
+        else:
+            stats['messages'] = stats['calls'] = stats['contacts'] = stats['media'] = 0
+
         # Get date range
         cursor.execute("""
             SELECT MIN(timestamp), MAX(timestamp) 

@@ -1,3 +1,7 @@
 ## 2025-04-07 - [Optimize Database Batch Inserts]
 **Learning:** During database ingestion in `ingest/database_writer.py`, iterating over records and firing off a `SELECT` statement per record to check for duplicates created a severe N+1 problem. This slowed down ingestion significantly.
 **Action:** Replaced the N+1 `SELECT` statements with a batch pre-fetch strategy. Specifically, chunked records (e.g., 400 at a time) and used an `OR` chained query to load existing keys into memory for O(1) duplicate checking. This honors the SQLite parameter limit (<999) while radically reducing the number of round trips. Next time, always avoid N+1 database operations inside iteration blocks, especially during batch operations.
+
+## 2026-05-31 - [Batch Independent COUNT Queries]
+**Learning:** During case selection in the frontend UI (`frontend/app.py`), fetching statistics required 4 separate sequential `SELECT COUNT(*)` database queries (for messages, calls, contacts, and media). This added unnecessary overhead and increased latency due to multiple round-trips to the SQLite database.
+**Action:** Replaced the 4 sequential database queries with a single batched query using subqueries (`SELECT (SELECT COUNT(*)...), (SELECT COUNT(*)...)`). This strategy effectively reduced the latency by cutting the number of database calls down to 1. When needing independent aggregates, always batch them to reduce database transaction latency.
