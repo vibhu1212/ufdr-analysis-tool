@@ -259,11 +259,14 @@ class ForensicQueries:
     @staticmethod
     def get_phone_suffix(case_id: str, suffix: str, limit: int = 100) -> str:
         """Get messages with phone numbers ending with suffix"""
+        # Security: Escape single quotes to prevent SQL injection in f-strings
+        safe_case_id = case_id.replace("'", "''")
+        safe_suffix = suffix.replace("'", "''")
         suffix_len = len(suffix)
         return f"""
         SELECT sender_raw AS phone, sender_digits, msg_id, text, timestamp, source_path 
         FROM messages 
-        WHERE case_id='{case_id}' AND sender_suffix_{suffix_len}='{suffix}' 
+        WHERE case_id='{safe_case_id}' AND sender_suffix_{suffix_len}='{safe_suffix}'
         ORDER BY timestamp DESC 
         LIMIT {limit};
         """
@@ -271,10 +274,13 @@ class ForensicQueries:
     @staticmethod
     def get_phone_prefix(case_id: str, prefix: str, limit: int = 100) -> str:
         """Get messages with phone numbers starting with prefix"""
+        # Security: Escape single quotes to prevent SQL injection in f-strings
+        safe_case_id = case_id.replace("'", "''")
+        safe_prefix = prefix.replace("'", "''")
         return f"""
         SELECT sender_raw AS phone, sender_digits, msg_id, timestamp 
         FROM messages 
-        WHERE case_id='{case_id}' AND sender_digits LIKE '{prefix}%' 
+        WHERE case_id='{safe_case_id}' AND sender_digits LIKE '{safe_prefix}%'
         ORDER BY timestamp DESC 
         LIMIT {limit};
         """
@@ -282,10 +288,13 @@ class ForensicQueries:
     @staticmethod
     def get_text_search(case_id: str, search_term: str, limit: int = 100) -> str:
         """Search messages by text content"""
+        # Security: Escape single quotes to prevent SQL injection in f-strings
+        safe_case_id = case_id.replace("'", "''")
+        safe_search_term = search_term.replace("'", "''")
         return f"""
         SELECT msg_id, sender_raw, receiver_raw, text, timestamp, source_path 
         FROM messages 
-        WHERE case_id='{case_id}' AND text LIKE '%{search_term}%' 
+        WHERE case_id='{safe_case_id}' AND text LIKE '%{safe_search_term}%'
         ORDER BY timestamp DESC 
         LIMIT {limit};
         """
@@ -293,6 +302,8 @@ class ForensicQueries:
     @staticmethod
     def get_call_summary(case_id: str) -> str:
         """Get call summary statistics"""
+        # Security: Escape single quotes to prevent SQL injection in f-strings
+        safe_case_id = case_id.replace("'", "''")
         return f"""
         SELECT 
             COUNT(*) as total_calls,
@@ -300,7 +311,7 @@ class ForensicQueries:
             AVG(duration_seconds) as avg_duration,
             MAX(duration_seconds) as max_duration
         FROM calls 
-        WHERE case_id='{case_id}'
+        WHERE case_id='{safe_case_id}'
         LIMIT 1;
         """
 
