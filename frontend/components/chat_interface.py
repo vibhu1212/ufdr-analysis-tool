@@ -252,14 +252,23 @@ def render_chat_interface(selected_cases: list[str]):
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
-    # Display existing chat history
-    for message in st.session_state.messages:
-        display_chat_message(
-            message["role"],
-            message["content"],
-            message.get("citations"),
-            message.get("query_type", ""),
+    # Display existing chat history or an empty state
+    if not st.session_state.messages:
+        st.info("💡 **Welcome to the AI Chat!**")
+        st.markdown(
+            "Try asking questions like:\n"
+            "- *\"What are the most recent messages between John and Sarah?\"*\n"
+            "- *\"Show me all locations visited on Friday\"*\n"
+            "- *\"Summarize the main topics in the extracted documents\"*"
         )
+    else:
+        for message in st.session_state.messages:
+            display_chat_message(
+                message["role"],
+                message["content"],
+                message.get("citations"),
+                message.get("query_type", ""),
+            )
 
     # Chat Input (pinned to bottom by Streamlit)
     if prompt := st.chat_input("Ask about the case evidence…"):
