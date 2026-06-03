@@ -62,8 +62,10 @@ def _get_case_stats(case_id: str, db_path: str = DB_PATH) -> dict:
         cursor = conn.cursor()
         
         for table in ["messages", "contacts", "calls", "media", "locations"]:
+            # 🛡️ Prevent SQL injection by escaping double quotes around table names
+            safe_table = str(table).replace('"', '""')
             try:
-                cursor.execute(f"SELECT COUNT(*) FROM {table} WHERE case_id = ?", (case_id,))
+                cursor.execute(f'SELECT COUNT(*) FROM "{safe_table}" WHERE case_id = ?', (case_id,))
                 stats[f"{table}_count"] = cursor.fetchone()[0]
             except Exception:
                 stats[f"{table}_count"] = 0
@@ -139,9 +141,11 @@ def _get_sample_data(case_id: str, db_path: str = DB_PATH, samples: int = 20) ->
         cursor = conn.cursor()
         
         for table in ["messages", "contacts", "calls", "media", "locations"]:
+            # 🛡️ Prevent SQL injection by escaping double quotes around table names
+            safe_table = str(table).replace('"', '""')
             try:
                 cursor.execute(
-                    f"SELECT * FROM {table} WHERE case_id = ? LIMIT ?",
+                    f'SELECT * FROM "{safe_table}" WHERE case_id = ? LIMIT ?',
                     (case_id, samples)
                 )
                 data[table] = [dict(r) for r in cursor.fetchall()]
