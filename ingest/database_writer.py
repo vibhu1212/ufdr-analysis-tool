@@ -353,7 +353,8 @@ class BatchWriter:
                                 params.extend([src_f, src_o])
 
                         if conditions:
-                            query = f"SELECT src_file, src_offset FROM {table_name} WHERE case_id = ? AND ({' OR '.join(conditions)})"
+                            safe_table = table_name.replace('"', '""')
+                            query = f'SELECT src_file, src_offset FROM "{safe_table}" WHERE case_id = ? AND ({" OR ".join(conditions)})'
                             try:
                                 cursor.execute(query, params)
                                 for row in cursor.fetchall():
@@ -382,8 +383,12 @@ class BatchWriter:
                             placeholders = ','.join(['?' for _ in columns])
                             values = [normalized[col] for col in columns]
 
+                            # Prevent SQL injection by safely escaping double quotes
+                            safe_table = table_name.replace('"', '""')
+                            safe_cols = [f'"{col.replace(chr(34), chr(34)*2)}"' for col in columns]
+
                             cursor.execute(
-                                f"INSERT INTO {table_name} ({','.join(columns)}) VALUES ({placeholders})",
+                                f'INSERT INTO "{safe_table}" ({",".join(safe_cols)}) VALUES ({placeholders})',
                                 values
                             )
                             self.stats.inserted += 1
@@ -438,8 +443,10 @@ class ProvenanceTracker:
 
         for table in ['contacts', 'messages', 'call_logs']:
             try:
+                # Prevent SQL injection by safely escaping double quotes
+                safe_table = table.replace('"', '""')
                 cursor.execute(
-                    f"SELECT COUNT(*), AVG(detection_confidence) FROM {table} WHERE case_id = ?",
+                    f'SELECT COUNT(*), AVG(detection_confidence) FROM "{safe_table}" WHERE case_id = ?',
                     (case_id,)
                 )
                 count, avg_conf = cursor.fetchone()

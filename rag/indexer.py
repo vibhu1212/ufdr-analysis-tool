@@ -87,8 +87,10 @@ class CaseIndexer:
                     continue
                 
                 # Fetch all rows for this case
+                # Prevent SQL injection by safely escaping double quotes
+                safe_table = table.replace('"', '""')
                 cursor.execute(
-                    f"SELECT * FROM {table} WHERE case_id = ?", (case_id,)
+                    f'SELECT * FROM "{safe_table}" WHERE case_id = ?', (case_id,)
                 )
                 rows = [dict(row) for row in cursor.fetchall()]
                 
