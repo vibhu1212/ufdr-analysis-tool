@@ -252,14 +252,25 @@ def render_chat_interface(selected_cases: list[str]):
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
-    # Display existing chat history
-    for message in st.session_state.messages:
-        display_chat_message(
-            message["role"],
-            message["content"],
-            message.get("citations"),
-            message.get("query_type", ""),
-        )
+    # Display existing chat history or empty state
+    if not st.session_state.messages:
+        st.info("👋 **Welcome to the Forensic Chat Assistant**")
+        st.markdown("""
+        To start your investigation, ask questions about the evidence in the selected cases.
+        Here are some examples of what you can ask:
+
+        * 🔍 *"Show me all messages from John"*
+        * 📍 *"Find locations visited last week"*
+        * 🚩 *"Are there any suspicious transactions?"*
+        """)
+    else:
+        for message in st.session_state.messages:
+            display_chat_message(
+                message["role"],
+                message["content"],
+                message.get("citations"),
+                message.get("query_type", ""),
+            )
 
     # Chat Input (pinned to bottom by Streamlit)
     if prompt := st.chat_input("Ask about the case evidence…"):
