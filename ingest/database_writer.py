@@ -353,7 +353,8 @@ class BatchWriter:
                                 params.extend([src_f, src_o])
 
                         if conditions:
-                            query = f"SELECT src_file, src_offset FROM {table_name} WHERE case_id = ? AND ({' OR '.join(conditions)})"
+                            safe_table = f'"{table_name.replace(chr(34), chr(34)+chr(34))}"'
+                            query = f"SELECT src_file, src_offset FROM {safe_table} WHERE case_id = ? AND ({' OR '.join(conditions)})"
                             try:
                                 cursor.execute(query, params)
                                 for row in cursor.fetchall():
@@ -379,11 +380,15 @@ class BatchWriter:
 
                             # Insert
                             columns = list(normalized.keys())
+                            safe_columns = [
+                                f'"{col.replace(chr(34), chr(34)+chr(34))}"'
+                                for col in columns
+                            ]
                             placeholders = ','.join(['?' for _ in columns])
                             values = [normalized[col] for col in columns]
 
                             cursor.execute(
-                                f"INSERT INTO {table_name} ({','.join(columns)}) VALUES ({placeholders})",
+                                f"INSERT INTO {safe_table} ({','.join(safe_columns)}) VALUES ({placeholders})",
                                 values
                             )
                             self.stats.inserted += 1
