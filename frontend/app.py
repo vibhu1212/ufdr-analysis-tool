@@ -395,6 +395,8 @@ def ensure_db_schema(conn):
     conn.commit()
 
 
+# ⚡ Bolt Optimization: Cache list of cases to prevent database querying on every Streamlit re-render.
+@st.cache_data(ttl=300)
 def get_case_list():
     """Get list of all cases from database"""
     conn = get_db_connection()
@@ -414,6 +416,8 @@ def get_case_list():
         conn.close()
 
 
+# ⚡ Bolt Optimization: Cache case statistics for 5 minutes to eliminate redundant SELECT COUNT(*) overhead.
+@st.cache_data(ttl=300)
 def get_case_statistics(case_id):
     """Get statistics for a specific case"""
     conn = get_db_connection()
