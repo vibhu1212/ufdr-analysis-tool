@@ -395,6 +395,7 @@ def ensure_db_schema(conn):
     conn.commit()
 
 
+@st.cache_data(ttl=300)
 def get_case_list():
     """Get list of all cases from database"""
     conn = get_db_connection()
@@ -414,6 +415,7 @@ def get_case_list():
         conn.close()
 
 
+@st.cache_data(ttl=300)
 def get_case_statistics(case_id):
     """Get statistics for a specific case"""
     conn = get_db_connection()
