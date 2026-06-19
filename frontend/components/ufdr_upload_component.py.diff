@@ -1,0 +1,12 @@
+<<<<<<< SEARCH
+        # Process button
+        if st.button("🚀 Upload and Process", type="primary", use_container_width=True):
+            case_metadata = {
+=======
+        # Process button
+        upload_disabled = not uploaded_file
+        help_text = "Please select a UFDR file first" if upload_disabled else "Start processing the uploaded file"
+
+        if st.button("🚀 Upload and Process", type="primary", use_container_width=True, disabled=upload_disabled, help=help_text):
+            case_metadata = {
+>>>>>>> REPLACE
