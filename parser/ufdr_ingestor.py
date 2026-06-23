@@ -8,7 +8,7 @@ import json
 import sqlite3
 import hashlib
 import zipfile
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET
 from pathlib import Path
 from datetime import datetime
 from typing import Dict
