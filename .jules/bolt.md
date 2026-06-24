@@ -1,3 +1,7 @@
 ## 2025-04-07 - [Optimize Database Batch Inserts]
 **Learning:** During database ingestion in `ingest/database_writer.py`, iterating over records and firing off a `SELECT` statement per record to check for duplicates created a severe N+1 problem. This slowed down ingestion significantly.
 **Action:** Replaced the N+1 `SELECT` statements with a batch pre-fetch strategy. Specifically, chunked records (e.g., 400 at a time) and used an `OR` chained query to load existing keys into memory for O(1) duplicate checking. This honors the SQLite parameter limit (<999) while radically reducing the number of round trips. Next time, always avoid N+1 database operations inside iteration blocks, especially during batch operations.
+
+## 2026-06-24 - [Optimize Streamlit Database Function Caching]
+**Learning:** Frequently called database functions like `get_case_list` and `get_case_statistics` in the Streamlit application trigger redundant, in-process SQLite queries on every component re-render, creating a performance bottleneck and unnecessary IO load.
+**Action:** Applied Streamlit's `@st.cache_data` decorator with a short Time-To-Live (`ttl=2`) to these read-heavy functions. This drastically minimizes redundant query executions while maintaining a near-instant perception of data freshness, preventing the "invisible user upload" regression that a long TTL might induce. Next time, apply this micro-optimization pattern early to frequently accessed read operations in the UI.
