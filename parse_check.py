@@ -1,0 +1,11 @@
+import os
+files_with_xml = [
+    "data/generate_samples.py",
+    "ingest/text_extractors.py",
+    "parser/ufdr_parser.py",
+    "parser/advanced_ufdr_parser.py",
+    "parser/ufdr_ingestor.py"
+]
+for f in files_with_xml:
+    print(f"\n--- {f} ---")
+    os.system(f"grep -n 'import.*xml' {f} | head -n 5")

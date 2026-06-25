@@ -11,7 +11,7 @@ import sqlite3
 import hashlib
 import zipfile
 import tarfile
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Any, Tuple
@@ -102,7 +102,7 @@ class ForensicIntegrity:
     hash_sha256: Optional[str] = None
     digital_signature: Optional[str] = None
     notes: Optional[str] = None
-    
+
     def to_dict(self) -> Dict:
         """Convert to dictionary for storage"""
         data = asdict(self)
@@ -139,7 +139,7 @@ class DeviceInfo:
     total_capacity: Optional[int] = None  # in bytes
     used_capacity: Optional[int] = None
     free_capacity: Optional[int] = None
-    
+
     def to_dict(self) -> Dict:
         return asdict(self)
 
@@ -149,8 +149,8 @@ class AdvancedUFDRParser:
     Advanced UFDR Parser for production forensic environments
     Handles multiple formats and ensures forensic integrity
     """
-    
-    def __init__(self, 
+
+    def __init__(self,
                  case_id: str,
                  evidence_number: str,
                  examiner_name: str,
@@ -158,7 +158,7 @@ class AdvancedUFDRParser:
                  db_path: str = "data/forensic_evidence.db"):
         """
         Initialize the advanced parser
-        
+
         Args:
             case_id: Official case number
             evidence_number: Evidence tracking number
@@ -171,13 +171,13 @@ class AdvancedUFDRParser:
         self.examiner_name = examiner_name
         self.agency = agency
         self.db_path = db_path
-        
+
         # Initialize database
         self._init_database()
-        
+
         # Statistics tracking
         self.stats = defaultdict(int)
-        
+
         # Format detection patterns
         self.format_patterns = {
             ForensicFormat.CELLEBRITE_UFED: [
@@ -211,17 +211,17 @@ class AdvancedUFDRParser:
                 "Media/"
             ]
         }
-        
+
     def _init_database(self):
         """Initialize forensic database with comprehensive schema"""
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
-        
+
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
-        
+
         # Enable foreign keys
         cursor.execute("PRAGMA foreign_keys = ON")
-        
+
         # Cases table with forensic metadata
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS cases (
@@ -239,7 +239,7 @@ class AdvancedUFDRParser:
                 metadata JSON
             )
         """)
-        
+
         # Device information table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS devices (
@@ -264,7 +264,7 @@ class AdvancedUFDRParser:
                 UNIQUE(case_id, device_id)
             )
         """)
-        
+
         # Communications table (unified for all message types)
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS communications (
@@ -291,7 +291,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Call logs table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS call_logs (
@@ -311,7 +311,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Contacts table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS contacts (
@@ -333,7 +333,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Locations table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS locations (
@@ -356,7 +356,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Applications table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS applications (
@@ -379,7 +379,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Browser history table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS browser_history (
@@ -399,7 +399,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Media files table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS media_files (
@@ -426,7 +426,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Deleted data recovery table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS deleted_data (
@@ -445,7 +445,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Cloud artifacts table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS cloud_artifacts (
@@ -462,7 +462,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Cryptocurrency artifacts table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS crypto_artifacts (
@@ -481,7 +481,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Social media artifacts table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS social_media (
@@ -501,7 +501,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Forensic tags and patterns table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS forensic_patterns (
@@ -518,7 +518,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Audit trail table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS audit_trail (
@@ -531,7 +531,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Chain of custody table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS chain_of_custody (
@@ -548,7 +548,7 @@ class AdvancedUFDRParser:
                 FOREIGN KEY (case_id) REFERENCES cases(case_id)
             )
         """)
-        
+
         # Create indexes separately
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_comm_timestamp ON communications(timestamp)")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_comm_sender ON communications(sender)")
@@ -571,19 +571,19 @@ class AdvancedUFDRParser:
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_pattern_severity ON forensic_patterns(severity)")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON audit_trail(timestamp)")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_custody_timestamp ON chain_of_custody(timestamp)")
-        
+
         conn.commit()
         conn.close()
-        
+
         logger.info(f"Forensic database initialized at {self.db_path}")
-    
+
     def detect_format(self, file_path: str) -> ForensicFormat:
         """
         Detect the forensic extraction format
-        
+
         Args:
             file_path: Path to the forensic extraction file
-            
+
         Returns:
             Detected forensic format
         """
@@ -591,67 +591,67 @@ class AdvancedUFDRParser:
             if zipfile.is_zipfile(file_path):
                 with zipfile.ZipFile(file_path, 'r') as zf:
                     file_list = zf.namelist()
-                    
+
                     for format_type, patterns in self.format_patterns.items():
-                        if any(any(pattern in file for pattern in patterns) 
+                        if any(any(pattern in file for pattern in patterns)
                                for file in file_list):
                             logger.info(f"Detected format: {format_type.value}")
                             return format_type
-            
+
             elif tarfile.is_tarfile(file_path):
                 with tarfile.open(file_path, 'r') as tf:
                     file_list = tf.getnames()
-                    
+
                     for format_type, patterns in self.format_patterns.items():
-                        if any(any(pattern in file for pattern in patterns) 
+                        if any(any(pattern in file for pattern in patterns)
                                for file in file_list):
                             logger.info(f"Detected format: {format_type.value}")
                             return format_type
-            
+
             # Check for raw XML or other formats
             with open(file_path, 'rb') as f:
                 header = f.read(1024)
                 if b'<?xml' in header:
                     return ForensicFormat.GENERIC_UFDR
-                    
+
         except Exception as e:
             logger.error(f"Error detecting format: {e}")
-        
+
         return ForensicFormat.UNKNOWN
-    
+
     def calculate_hashes(self, file_path: str) -> Tuple[str, str, str]:
         """
         Calculate forensic hashes for integrity verification
-        
+
         Args:
             file_path: Path to file
-            
+
         Returns:
             Tuple of (MD5, SHA1, SHA256) hashes
         """
         md5 = hashlib.md5()
         sha1 = hashlib.sha1()
         sha256 = hashlib.sha256()
-        
+
         with open(file_path, 'rb') as f:
             while chunk := f.read(8192):
                 md5.update(chunk)
                 sha1.update(chunk)
                 sha256.update(chunk)
-        
+
         return md5.hexdigest(), sha1.hexdigest(), sha256.hexdigest()
-    
+
     def parse_cellebrite(self, extraction_path: str) -> Dict[str, Any]:
         """Parse Cellebrite UFED/PA format"""
         data = defaultdict(list)
-        
+
         try:
             # Parse device information
             device_info_path = Path(extraction_path) / "ufed_device_info.xml"
             if device_info_path.exists():
                 tree = ET.parse(device_info_path)
                 root = tree.getroot()
-                
+
                 device = DeviceInfo(
                     device_id=root.findtext(".//DeviceID", ""),
                     manufacturer=root.findtext(".//Manufacturer", ""),
@@ -662,7 +662,7 @@ class AdvancedUFDRParser:
                     serial_number=root.findtext(".//SerialNumber", "")
                 )
                 data['device_info'] = device.to_dict()
-            
+
             # Parse messages
             messages_path = Path(extraction_path) / "Chats"
             if messages_path.exists():
@@ -677,7 +677,7 @@ class AdvancedUFDRParser:
                             'timestamp': msg.findtext("TimeStamp", ""),
                             'app_name': msg.findtext("Source", "WhatsApp")
                         })
-            
+
             # Parse call logs
             calls_path = Path(extraction_path) / "CallLog.xml"
             if calls_path.exists():
@@ -690,23 +690,23 @@ class AdvancedUFDRParser:
                         'timestamp': call.findtext("TimeStamp", ""),
                         'duration': int(call.findtext("Duration", "0"))
                     })
-            
+
         except Exception as e:
             logger.error(f"Error parsing Cellebrite format: {e}")
-        
+
         return dict(data)
-    
+
     def parse_oxygen(self, extraction_path: str) -> Dict[str, Any]:
         """Parse Oxygen Forensics format"""
         data = defaultdict(list)
-        
+
         try:
             # Look for Oxygen database
             db_path = Path(extraction_path) / "oxygen.db"
             if db_path.exists():
                 conn = sqlite3.connect(db_path)
                 cursor = conn.cursor()
-                
+
                 # Extract messages
                 cursor.execute("""
                     SELECT sender, recipient, message, timestamp, app_name
@@ -721,22 +721,22 @@ class AdvancedUFDRParser:
                         'timestamp': row[3],
                         'app_name': row[4]
                     })
-                
+
                 conn.close()
-                
+
         except Exception as e:
             logger.error(f"Error parsing Oxygen format: {e}")
-        
+
         return dict(data)
-    
+
     def parse_generic_ufdr(self, file_path: str) -> Dict[str, Any]:
         """Parse generic UFDR XML format"""
         data = defaultdict(list)
-        
+
         try:
             tree = ET.parse(file_path)
             root = tree.getroot()
-            
+
             # Parse device info
             device_elem = root.find(".//device")
             if device_elem is not None:
@@ -750,7 +750,7 @@ class AdvancedUFDRParser:
                     serial_number=device_elem.findtext('serial_number', '')
                 )
                 data['device_info'] = device.to_dict()
-            
+
             # Parse messages
             for msg in root.findall(".//message"):
                 data['communications'].append({
@@ -761,7 +761,7 @@ class AdvancedUFDRParser:
                     'timestamp': msg.findtext('timestamp', ''),
                     'app_name': msg.findtext('application', 'SMS')
                 })
-            
+
             # Parse calls
             for call in root.findall(".//call"):
                 data['call_logs'].append({
@@ -771,58 +771,58 @@ class AdvancedUFDRParser:
                     'timestamp': call.findtext('timestamp', ''),
                     'duration': int(call.findtext('duration', '0'))
                 })
-            
+
             # Parse contacts - handle both lowercase and uppercase tags
             contact_elements = (
-                root.findall(".//contact") + 
+                root.findall(".//contact") +
                 root.findall(".//Contact")
             )
-            
+
             for contact in contact_elements:
                 # Handle both tag variations
                 contact_id = (
-                    contact.findtext('id') or 
-                    contact.findtext('Id') or 
+                    contact.findtext('id') or
+                    contact.findtext('Id') or
                     contact.get('id', '')
                 )
-                
+
                 name = (
-                    contact.findtext('name') or 
-                    contact.findtext('Name') or 
-                    contact.findtext('display_name') or 
+                    contact.findtext('name') or
+                    contact.findtext('Name') or
+                    contact.findtext('display_name') or
                     contact.findtext('DisplayName') or ''
                 )
-                
+
                 # Get phone numbers
                 phones = []
                 phone_elements = (
-                    contact.findall('.//phone') + 
+                    contact.findall('.//phone') +
                     contact.findall('.//Phone')
                 )
                 for p in phone_elements:
                     if p.text:
                         phones.append(p.text)
-                
+
                 # Also check for direct phone text
                 phone_text = contact.findtext('phone') or contact.findtext('Phone')
                 if phone_text and phone_text not in phones:
                     phones.append(phone_text)
-                
+
                 # Get emails
                 emails = []
                 email_elements = (
-                    contact.findall('.//email') + 
+                    contact.findall('.//email') +
                     contact.findall('.//Email')
                 )
                 for e in email_elements:
                     if e.text:
                         emails.append(e.text)
-                
+
                 # Also check for direct email text
                 email_text = contact.findtext('email') or contact.findtext('Email')
                 if email_text and email_text not in emails:
                     emails.append(email_text)
-                
+
                 # Only add if we have a name or phone
                 if name or phones:
                     data['contacts'].append({
@@ -831,7 +831,7 @@ class AdvancedUFDRParser:
                         'phone_numbers': phones,
                         'emails': emails
                     })
-            
+
             # Parse locations
             for loc in root.findall(".//location"):
                 data['locations'].append({
@@ -841,41 +841,41 @@ class AdvancedUFDRParser:
                     'accuracy': float(loc.findtext('accuracy', '0')),
                     'address': loc.findtext('address', '')
                 })
-            
+
         except Exception as e:
             logger.error(f"Error parsing generic UFDR: {e}")
-        
+
         return dict(data)
-    
+
     def detect_suspicious_patterns(self, data: Dict[str, Any]) -> List[Dict]:
         """
         Detect suspicious patterns in forensic data
-        
+
         Args:
             data: Parsed forensic data
-            
+
         Returns:
             List of detected patterns
         """
         patterns = []
-        
+
         # Check for cryptocurrency addresses
         crypto_pattern = re.compile(r'\b[13][a-km-zA-HJ-NP-Z1-9]{25,34}\b|0x[a-fA-F0-9]{40}')
-        
+
         # Check for foreign phone numbers
         foreign_pattern = re.compile(r'\+(?!91)[0-9]{1,3}[0-9\s-]+')
-        
+
         # Check for suspicious keywords
         suspicious_keywords = [
             'bomb', 'explosive', 'drug', 'cocaine', 'heroin', 'weapon',
             'murder', 'kill', 'ransom', 'bitcoin', 'crypto', 'hawala',
             'terror', 'jihad', 'smuggle', 'launder', 'bribe'
         ]
-        
+
         # Analyze communications
         for comm in data.get('communications', []):
             text = comm.get('text', '').lower()
-            
+
             # Check for crypto addresses
             if crypto_pattern.search(text):
                 patterns.append({
@@ -886,7 +886,7 @@ class AdvancedUFDRParser:
                     'confidence_score': 0.9,
                     'evidence_items': [comm]
                 })
-            
+
             # Check for suspicious keywords
             for keyword in suspicious_keywords:
                 if keyword in text:
@@ -898,7 +898,7 @@ class AdvancedUFDRParser:
                         'confidence_score': 0.7,
                         'evidence_items': [comm]
                     })
-            
+
             # Check for foreign contacts
             sender = comm.get('sender', '')
             if foreign_pattern.match(sender):
@@ -910,30 +910,30 @@ class AdvancedUFDRParser:
                     'confidence_score': 0.8,
                     'evidence_items': [comm]
                 })
-        
+
         return patterns
-    
+
     def store_data(self, data: Dict[str, Any], integrity: ForensicIntegrity) -> bool:
         """
         Store parsed data in forensic database
-        
+
         Args:
             data: Parsed forensic data
             integrity: Forensic integrity information
-            
+
         Returns:
             Success status
         """
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
-        
+
         try:
             # Start transaction
             cursor.execute("BEGIN TRANSACTION")
-            
+
             # Insert case record
             cursor.execute("""
-                INSERT OR REPLACE INTO cases 
+                INSERT OR REPLACE INTO cases
                 (case_id, evidence_number, examiner_name, agency, status, metadata)
                 VALUES (?, ?, ?, ?, ?, ?)
             """, (
@@ -944,12 +944,12 @@ class AdvancedUFDRParser:
                 'completed',
                 json.dumps(integrity.to_dict())
             ))
-            
+
             # Store device info (with conflict handling)
             device_info = data.get('device_info', {})
             if device_info:
                 cursor.execute("""
-                    INSERT OR REPLACE INTO devices 
+                    INSERT OR REPLACE INTO devices
                     (case_id, device_id, manufacturer, model, os_type, os_version,
                      imei, serial_number, phone_numbers, metadata, owner)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -966,7 +966,7 @@ class AdvancedUFDRParser:
                     json.dumps(device_info),
                     device_info.get('owner')
                 ))
-            
+
             # Store communications
             for comm in data.get('communications', []):
                 cursor.execute("""
@@ -985,7 +985,7 @@ class AdvancedUFDRParser:
                     json.dumps(comm)
                 ))
                 self.stats['communications'] += 1
-            
+
             # Store call logs
             for call in data.get('call_logs', []):
                 cursor.execute("""
@@ -1002,7 +1002,7 @@ class AdvancedUFDRParser:
                     json.dumps(call)
                 ))
                 self.stats['call_logs'] += 1
-            
+
             # Store contacts
             for contact in data.get('contacts', []):
                 cursor.execute("""
@@ -1018,7 +1018,7 @@ class AdvancedUFDRParser:
                     json.dumps(contact)
                 ))
                 self.stats['contacts'] += 1
-            
+
             # Store locations
             for location in data.get('locations', []):
                 cursor.execute("""
@@ -1035,7 +1035,7 @@ class AdvancedUFDRParser:
                     json.dumps(location)
                 ))
                 self.stats['locations'] += 1
-            
+
             # Store detected patterns
             patterns = self.detect_suspicious_patterns(data)
             for pattern in patterns:
@@ -1055,7 +1055,7 @@ class AdvancedUFDRParser:
                     json.dumps(pattern)
                 ))
                 self.stats['patterns'] += 1
-            
+
             # Add audit trail entry
             cursor.execute("""
                 INSERT INTO audit_trail (case_id, action, user, details)
@@ -1069,41 +1069,41 @@ class AdvancedUFDRParser:
                     'timestamp': datetime.now().isoformat()
                 })
             ))
-            
+
             # Commit transaction
             cursor.execute("COMMIT")
-            
+
             logger.info(f"Successfully stored data for case {self.case_id}")
             logger.info(f"Statistics: {dict(self.stats)}")
-            
+
             return True
-            
+
         except Exception as e:
             cursor.execute("ROLLBACK")
             logger.error(f"Error storing data: {e}")
             raise
-            
+
         finally:
             conn.close()
-    
+
     def process_ufdr(self, file_path: str, warrant_number: str = None) -> Dict:
         """
         Main processing method for UFDR files
-        
+
         Args:
             file_path: Path to UFDR file
             warrant_number: Optional warrant number for legal compliance
-            
+
         Returns:
             Processing results and statistics
         """
         logger.info(f"Processing UFDR file: {file_path}")
         logger.info(f"Case ID: {self.case_id}")
         logger.info(f"Evidence Number: {self.evidence_number}")
-        
+
         # Calculate hashes for integrity
         md5, sha1, sha256 = self.calculate_hashes(file_path)
-        
+
         # Create forensic integrity record
         integrity = ForensicIntegrity(
             case_number=self.case_id,
@@ -1122,15 +1122,15 @@ class AdvancedUFDRParser:
             hash_sha1=sha1,
             hash_sha256=sha256
         )
-        
+
         # Create extraction directory
         extract_dir = Path(f"temp/{self.case_id}")
         extract_dir.mkdir(parents=True, exist_ok=True)
-        
+
         try:
             # Detect format
             format_type = self.detect_format(file_path)
-            
+
             # Extract if needed
             if zipfile.is_zipfile(file_path):
                 with zipfile.ZipFile(file_path, 'r') as zf:
@@ -1142,7 +1142,7 @@ class AdvancedUFDRParser:
                 extraction_path = str(extract_dir)
             else:
                 extraction_path = file_path
-            
+
             # Parse based on format
             if format_type == ForensicFormat.CELLEBRITE_UFED:
                 data = self.parse_cellebrite(extraction_path)
@@ -1164,20 +1164,20 @@ class AdvancedUFDRParser:
                 logger.warning(f"Unsupported format: {format_type}")
                 # Try generic parsing anyway
                 data = self.parse_generic_ufdr(extraction_path)
-            
+
             # Store data in database
             self.store_data(data, integrity)
-            
+
             # Save parsed data as JSON for other components
             output_dir = Path(f"data/parsed/{self.case_id}")
             output_dir.mkdir(parents=True, exist_ok=True)
-            
+
             for category, items in data.items():
                 if items:
                     output_file = output_dir / f"{category}.json"
                     with open(output_file, 'w', encoding='utf-8') as f:
                         json.dump(items, f, indent=2, ensure_ascii=False)
-            
+
             # Create processing manifest
             manifest = {
                 'case_id': self.case_id,
@@ -1190,19 +1190,19 @@ class AdvancedUFDRParser:
                 'statistics': dict(self.stats),
                 'status': 'success'
             }
-            
+
             # Save manifest
             manifest_path = output_dir / "manifest.json"
             with open(manifest_path, 'w') as f:
                 json.dump(manifest, f, indent=2)
-            
+
             logger.info("UFDR processing completed successfully")
             return manifest
-            
+
         except Exception as e:
             logger.error(f"Error processing UFDR: {e}")
             raise
-            
+
         finally:
             # Cleanup
             import shutil
@@ -1218,7 +1218,7 @@ if __name__ == "__main__":
         examiner_name="Inspector Kumar",
         agency="Cyber Crime Division"
     )
-    
+
     # Test with a sample file
     test_files = list(Path("data/ufdr_files").glob("*.ufdr"))
     if test_files:
