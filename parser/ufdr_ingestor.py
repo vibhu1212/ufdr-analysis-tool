@@ -8,7 +8,10 @@ import json
 import sqlite3
 import hashlib
 import zipfile
-import xml.etree.ElementTree as ET
+import lxml.etree as ET
+# Secure XML configuration to prevent XXE
+_secure_parser = ET.XMLParser(resolve_entities=False, no_network=True)
+ET.set_default_parser(_secure_parser)
 from pathlib import Path
 from datetime import datetime
 from typing import Dict
