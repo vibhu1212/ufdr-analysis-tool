@@ -395,6 +395,8 @@ def ensure_db_schema(conn):
     conn.commit()
 
 
+# ⚡ Bolt: Cache read-heavy case list to prevent redundant in-process SQLite queries on UI re-renders
+@st.cache_data(ttl=2)
 def get_case_list():
     """Get list of all cases from database"""
     conn = get_db_connection()
@@ -414,6 +416,8 @@ def get_case_list():
         conn.close()
 
 
+# ⚡ Bolt: Cache read-heavy statistics to prevent redundant in-process SQLite queries on UI re-renders
+@st.cache_data(ttl=2)
 def get_case_statistics(case_id):
     """Get statistics for a specific case"""
     conn = get_db_connection()
