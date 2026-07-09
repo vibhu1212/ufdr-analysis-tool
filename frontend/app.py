@@ -471,8 +471,9 @@ def page_dashboard():
     
     # Get case list
     cases = get_case_list()
+    is_valid_cases = bool(cases)
     
-    if not cases:
+    if not is_valid_cases:
         # Show premium home page if no cases
         show_home_page()
         st.info("👋 Upload a UFDR file to get started.")
@@ -605,9 +606,10 @@ def page_unified_search():
         with col2:
             # Case selection
             cases = get_case_list()
-            if not cases:
+            is_valid_cases_chat = bool(cases)
+            if not is_valid_cases_chat:
                 st.warning("No cases available.")
-                return
+                cases = []
             
             st.session_state.selected_cases = st.multiselect(
                 "Active Cases",
@@ -617,7 +619,8 @@ def page_unified_search():
                 placeholder="Select Case Context..."
             )
 
-    if not st.session_state.selected_cases:
+    is_valid_selected_cases = bool(st.session_state.selected_cases)
+    if not is_valid_selected_cases:
         st.info("👈 Please select a case context to start the chat session.")
         # Optional: Show a "clean slate" or welcome message
         st.markdown("""
@@ -626,10 +629,9 @@ def page_unified_search():
             <p>Select a case above to begin analyzing evidence.</p>
         </div>
         """, unsafe_allow_html=True)
-        return
-    
-    # Render Chat Interface
-    render_chat_interface(st.session_state.selected_cases)
+    else:
+        # Render Chat Interface
+        render_chat_interface(st.session_state.selected_cases)
 
 
 
@@ -646,9 +648,11 @@ def page_network_graphs():
     
     # Case selection
     cases = get_case_list()
-    if not cases:
+    is_valid_cases = bool(cases)
+
+    if not is_valid_cases:
         st.warning("No cases available. Please upload a UFDR file first.")
-        return
+        cases = []
     
     # Styled Config Panel for Case Selection
     st.markdown("""
@@ -760,7 +764,8 @@ def page_network_graphs():
             elif min_interactions <= 2:
                 st.warning(f"⚠️ Low filter ({min_interactions}) = may show many nodes. Consider using higher value for large cases.")
             
-            if st.button("🎨 Generate Visualization", type="primary", key="net_gen_btn", use_container_width=True):
+            button_help_net = "Generate visualization" if is_valid_cases else "Please upload a UFDR file first"
+            if st.button("🎨 Generate Visualization", type="primary", key="net_gen_btn", use_container_width=True, disabled=not is_valid_cases, help=button_help_net):
                 with st.spinner("🎨 Generating network graph... This may take 10-30 seconds..."):
                     try:
                         # Use absolute database path
@@ -863,7 +868,8 @@ def page_network_graphs():
             
             st.markdown('</div>', unsafe_allow_html=True) # End Config Panel
             
-            if st.button("📆 Generate Timeline", type="primary", key="timeline_gen_btn", use_container_width=True):
+            button_help_timeline = "Generate timeline" if is_valid_cases else "Please upload a UFDR file first"
+            if st.button("📆 Generate Timeline", type="primary", key="timeline_gen_btn", use_container_width=True, disabled=not is_valid_cases, help=button_help_timeline):
                 with st.spinner(f"📊 Generating {viz_type}... Please wait..."):
                     try:
                         # Use absolute database path
@@ -1018,7 +1024,8 @@ def page_network_graphs():
                         else:
                             st.info("👥 Radius 3: Shows extended network (3 hops away) - may be large!")
                         
-                        if st.button("🎯 Generate Ego Network", type="primary", key="ego_gen_btn", use_container_width=True):
+                        button_help_ego = "Generate ego network" if is_valid_cases else "Please upload a UFDR file first"
+                        if st.button("🎯 Generate Ego Network", type="primary", key="ego_gen_btn", use_container_width=True, disabled=not is_valid_cases, help=button_help_ego):
                             with st.spinner(f"🎯 Generating ego network for {contact_phone}... This may take a moment..."):
                                 try:
                                     # Use absolute database path
@@ -1110,7 +1117,8 @@ def page_network_graphs():
             
             st.markdown('</div>', unsafe_allow_html=True) # End Config Panel
             
-            if st.button("🗺️ Generate Map", type="primary", key="geo_gen_btn", use_container_width=True):
+            button_help_geo = "Generate map" if is_valid_cases else "Please upload a UFDR file first"
+            if st.button("🗺️ Generate Map", type="primary", key="geo_gen_btn", use_container_width=True, disabled=not is_valid_cases, help=button_help_geo):
                 with st.spinner(f"🌍 Generating {viz_type}... This may take a moment..."):
                     try:
                         # Use absolute database path
@@ -1201,7 +1209,8 @@ def page_network_graphs():
             elif viz_type == "Network Evolution":
                 st.info("⏳ **Network Evolution**: How the network grew over time.")
             
-            if st.button("🔬 Generate Analysis", type="primary", key="adv_gen_btn", use_container_width=True):
+            button_help_adv = "Generate analysis" if is_valid_cases else "Please upload a UFDR file first"
+            if st.button("🔬 Generate Analysis", type="primary", key="adv_gen_btn", use_container_width=True, disabled=not is_valid_cases, help=button_help_adv):
                 with st.spinner(f"Analyzing {viz_type.lower()}..."):
                     try:
                         # Use absolute database path
@@ -1304,7 +1313,8 @@ def page_network_graphs():
             
             st.markdown('</div>', unsafe_allow_html=True) # End Config Panel
             
-            if st.button("📊 Generate Pattern Analysis", type="primary", key="pattern_gen_btn", use_container_width=True):
+            button_help_pattern = "Generate pattern analysis" if is_valid_cases else "Please upload a UFDR file first"
+            if st.button("📊 Generate Pattern Analysis", type="primary", key="pattern_gen_btn", use_container_width=True, disabled=not is_valid_cases, help=button_help_pattern):
                 with st.spinner(f"Generating {viz_type}..."):
                     try:
                         # Use absolute database path
@@ -1440,7 +1450,8 @@ def page_network_graphs():
             
             st.markdown('</div>', unsafe_allow_html=True) # End Config Panel
             
-            if st.button("🔍 Run Detection", type="primary", key="anom_gen_btn", use_container_width=True):
+            button_help_anom = "Run detection" if is_valid_cases else "Please upload a UFDR file first"
+            if st.button("🔍 Run Detection", type="primary", key="anom_gen_btn", use_container_width=True, disabled=not is_valid_cases, help=button_help_anom):
                 with st.spinner(f"Running detection for {analysis_type}..."):
                     try:
                         # Use absolute database path
@@ -1631,7 +1642,8 @@ def page_network_graphs():
             
             st.markdown('</div>', unsafe_allow_html=True) # End Config Panel
             
-            if st.button("📊 Generate Analysis", type="primary", key="cent_gen_btn", use_container_width=True):
+            button_help_cent = "Generate analysis" if is_valid_cases else "Please upload a UFDR file first"
+            if st.button("📊 Generate Analysis", type="primary", key="cent_gen_btn", use_container_width=True, disabled=not is_valid_cases, help=button_help_cent):
                 with st.spinner(f"Generating {centrality_type}..."):
                     try:
                         # Use absolute database path
@@ -1826,7 +1838,9 @@ def page_cross_case_analysis():
             key="cross_case_select"
         )
         
-        if len(cross_case_selection) < 2:
+        is_valid = len(cross_case_selection) >= 2
+
+        if not is_valid:
             st.info("👉 Please select at least 2 cases to find connections")
         else:
             st.success(f"✅ Selected {len(cross_case_selection)} cases for analysis")
@@ -1846,12 +1860,12 @@ def page_cross_case_analysis():
                         st.metric("Contacts", stats.get('contacts', 0))
                     st.markdown("---")
             
-            # Analysis settings
-            st.markdown('</div>', unsafe_allow_html=True) # End Case Selection Panel
-            
+        # Analysis settings
+        st.markdown('</div>', unsafe_allow_html=True) # End Case Selection Panel
 
-            
-            if st.button("🔍 Analyze Connections", type="primary", use_container_width=True, key="cross_case_analyze_btn"):
+
+        button_help = "Analyze connections between selected cases" if is_valid else "Select at least 2 cases to analyze"
+        if st.button("🔍 Analyze Connections", type="primary", use_container_width=True, disabled=not is_valid, help=button_help, key="cross_case_analyze_btn"):
                 with st.spinner("🧠 AI is analyzing connections between cases... This may take 10-30 seconds..."):
                     try:
                         # Import cross-case analyzer
