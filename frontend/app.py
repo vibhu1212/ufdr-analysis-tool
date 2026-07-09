@@ -395,6 +395,9 @@ def ensure_db_schema(conn):
     conn.commit()
 
 
+# ⚡ Bolt: Cache DB query with short TTL to prevent redundant hits during rapid UI interactions
+# Expected impact: Eliminates synchronous SQLite queries on rapid re-renders (e.g., typing in search), improving frame rate.
+@st.cache_data(ttl=2)
 def get_case_list():
     """Get list of all cases from database"""
     conn = get_db_connection()
@@ -414,6 +417,9 @@ def get_case_list():
         conn.close()
 
 
+# ⚡ Bolt: Cache expensive aggregation queries with short TTL
+# Expected impact: Skips repeated COUNT() queries across millions of rows during rapid UI interaction.
+@st.cache_data(ttl=2)
 def get_case_statistics(case_id):
     """Get statistics for a specific case"""
     conn = get_db_connection()
