@@ -5,7 +5,7 @@ Extracts text from various sources: JSON/XML/CSV, plain text, images (OCR), audi
 
 import json
 import csv
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET
 import re
 from pathlib import Path
 from typing import Dict, List, Optional, Any
