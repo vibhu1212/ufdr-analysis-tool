@@ -1826,7 +1826,8 @@ def page_cross_case_analysis():
             key="cross_case_select"
         )
         
-        if len(cross_case_selection) < 2:
+        is_valid = len(cross_case_selection) >= 2
+        if not is_valid:
             st.info("👉 Please select at least 2 cases to find connections")
         else:
             st.success(f"✅ Selected {len(cross_case_selection)} cases for analysis")
@@ -1846,163 +1847,164 @@ def page_cross_case_analysis():
                         st.metric("Contacts", stats.get('contacts', 0))
                     st.markdown("---")
             
-            # Analysis settings
-            st.markdown('</div>', unsafe_allow_html=True) # End Case Selection Panel
-            
+        # Analysis settings
+        st.markdown('</div>', unsafe_allow_html=True) # End Case Selection Panel
+
 
             
-            if st.button("🔍 Analyze Connections", type="primary", use_container_width=True, key="cross_case_analyze_btn"):
-                with st.spinner("🧠 AI is analyzing connections between cases... This may take 10-30 seconds..."):
-                    try:
-                        # Import cross-case analyzer
-                        from rag.cross_case_analyzer import get_cross_case_analyzer
+        button_help = "Select at least 2 cases to analyze connections" if not is_valid else "Start cross-case analysis"
+        if st.button("🔍 Analyze Connections", type="primary", use_container_width=True, key="cross_case_analyze_btn", disabled=not is_valid, help=button_help):
+            with st.spinner("🧠 AI is analyzing connections between cases... This may take 10-30 seconds..."):
+                try:
+                    # Import cross-case analyzer
+                    from rag.cross_case_analyzer import get_cross_case_analyzer
+
+                    # Progress bar and status
+                    progress_bar = st.progress(0)
+                    status_text = st.empty()
+
+                    def progress_callback(current, total, message):
+                        progress_bar.progress(current / total)
+                        status_text.text(f"🔍 {message}")
+
+                    # Initialize analyzer
+                    db_path = str(project_root / "forensic_data.db")
+                    analyzer = get_cross_case_analyzer(db_path=db_path)
+
+                    # Run analysis
+                    result = analyzer.analyze_cross_case_links(
+                        case_ids=cross_case_selection,
+                        progress_callback=progress_callback
+                    )
+
+                    # Clear progress indicators
+                    progress_bar.empty()
+                    status_text.empty()
+
+                    # Display results
+                    if result['success']:
+                        st.success(f"✅ Analysis Complete! Found {result['total_connections']} connection(s)")
+                        st.info(f"⏱️ Processing time: {result['processing_time']:.1f}s")
                         
-                        # Progress bar and status
-                        progress_bar = st.progress(0)
-                        status_text = st.empty()
-                        
-                        def progress_callback(current, total, message):
-                            progress_bar.progress(current / total)
-                            status_text.text(f"🔍 {message}")
-                        
-                        # Initialize analyzer
-                        db_path = str(project_root / "forensic_data.db")
-                        analyzer = get_cross_case_analyzer(db_path=db_path)
-                        
-                        # Run analysis
-                        result = analyzer.analyze_cross_case_links(
-                            case_ids=cross_case_selection,
-                            progress_callback=progress_callback
-                        )
-                        
-                        # Clear progress indicators
-                        progress_bar.empty()
-                        status_text.empty()
-                        
-                        # Display results
-                        if result['success']:
-                            st.success(f"✅ Analysis Complete! Found {result['total_connections']} connection(s)")
-                            st.info(f"⏱️ Processing time: {result['processing_time']:.1f}s")
-                            
-                            # AI Summary
-                            if result.get('analysis_summary'):
-                                st.markdown('<div class="analysis-card accent-purple">', unsafe_allow_html=True)
-                                st.markdown("### 🧠 AI Analysis Summary")
-                                st.markdown(result['analysis_summary'])
-                                st.markdown('</div>', unsafe_allow_html=True)
-                            
-                            # Connections
-                            if result['connections']:
-                                st.markdown("---")
-                                st.subheader(f"🔗 Connections Found ({len(result['connections'])})")
-                                
-                                for i, conn in enumerate(result['connections'], 1):
-                                    with st.expander(
-                                        f"🔗 Connection {i}: {conn['case_1']} ↔️ {conn['case_2']} "
-                                        f"(Strength: {conn['connection_strength']:.0%})",
-                                        expanded=True
-                                    ):
-                                        st.markdown('<div class="connection-card">', unsafe_allow_html=True)
-                                        st.markdown(f"**Summary:** {conn['summary']}")
-                                        st.markdown(f"**Connection Strength:** {conn['connection_strength']:.0%}")
-                                        st.markdown(f"**Shared Entities:** {len(conn['shared_entities'])}")
-                                        
-                                        # Display shared entities
-                                        if conn['shared_entities']:
-                                            st.markdown("#### 📦 Shared Entities:")
-                                            
-                                            for entity in conn['shared_entities']:
-                                                entity_type = entity['entity_type']
-                                                entity_value = entity['entity_value']
-                                                confidence = entity['confidence']
-                                                context = entity['context']
-                                                cases_list = entity['cases']
-                                                
-                                                # Icon based on entity type
-                                                icon = {
-                                                    'phone': '📞',
-                                                    'email': '📧',
-                                                    'crypto_wallet': '💰',
-                                                    'name': '👤',
-                                                    'device': '📱',
-                                                    'location': '📍'
-                                                }.get(entity_type, '🔸')
-                                                
-                                                # Color based on confidence
-                                                if confidence >= 0.8:
-                                                    confidence_color = '🟢'  # Green
-                                                elif confidence >= 0.5:
-                                                    confidence_color = '🟡'  # Yellow
-                                                else:
-                                                    confidence_color = '🔴'  # Red
-                                                
-                                                st.markdown(
-                                                    f"{icon} **{entity_type.replace('_', ' ').title()}:** `{entity_value}`  "
-                                                    f"{confidence_color} {confidence:.0%} confidence  "
-                                                    f"\n   📁 Found in: {', '.join(cases_list)}  "
-                                                    f"\n   📝 Context: {context}"
-                                                )
-                                                st.markdown("---")
-                                        st.markdown('</div>', unsafe_allow_html=True)
-                            # Export results
-                            st.markdown('<div class="config-panel"><div class="panel-title">Export Results</div>', unsafe_allow_html=True)
-                            
-                            # Prepare export data
-                            export_json = json.dumps(result, indent=2)
-                            
-                            col1, col2 = st.columns(2)
-                            with col1:
-                                st.download_button(
-                                    label="💾 Download JSON",
-                                    data=export_json,
-                                    file_name=f"cross_case_analysis_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
-                                    mime="application/json",
-                                    use_container_width=True
-                                )
-                            
-                            with col2:
-                                # Create markdown report
-                                md_report = f"# Cross-Case Analysis Report\n\n"
-                                md_report += f"**Generated:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
-                                md_report += f"**Cases Analyzed:** {', '.join(cross_case_selection)}\n\n"
-                                md_report += f"**Connections Found:** {result['total_connections']}\n\n"
-                                md_report += f"**Processing Time:** {result['processing_time']:.1f}s\n\n"
-                                
-                                if result.get('analysis_summary'):
-                                    md_report += f"## AI Summary\n\n{result['analysis_summary']}\n\n"
-                                
-                                md_report += f"## Connections\n\n"
-                                for i, conn in enumerate(result['connections'], 1):
-                                    md_report += f"### Connection {i}: {conn['case_1']} ↔ {conn['case_2']}\n\n"
-                                    md_report += f"- **Summary:** {conn['summary']}\n"
-                                    md_report += f"- **Strength:** {conn['connection_strength']:.0%}\n"
-                                    md_report += f"- **Shared Entities:** {len(conn['shared_entities'])}\n\n"
-                                
-                                st.download_button(
-                                    label="📝 Download Markdown",
-                                    data=md_report,
-                                    file_name=f"cross_case_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md",
-                                    mime="text/markdown",
-                                    use_container_width=True
-                                )
+                        # AI Summary
+                        if result.get('analysis_summary'):
+                            st.markdown('<div class="analysis-card accent-purple">', unsafe_allow_html=True)
+                            st.markdown("### 🧠 AI Analysis Summary")
+                            st.markdown(result['analysis_summary'])
                             st.markdown('</div>', unsafe_allow_html=True)
-                        else:
-                            st.error(f"❌ Analysis failed: {result.get('error', 'Unknown error')}")
-                            st.info("💡 **Tips:**")
-                            st.markdown("""
-                            - Ensure DeepSeek is installed: `ollama pull deepseek-v3.1:671b-cloud`
-                            - Or set OPENAI_API_KEY environment variable
-                            - Check logs for detailed error information
-                            - Ensure cases have overlapping data (contacts, messages, etc.)
-                            """)
-                    
-                    except ImportError as e:
-                        st.error(f"❌ Cross-case analysis module not available: {e}")
-                        st.info("💡 Ensure backend modules are properly installed")
-                    except Exception as e:
-                        st.error(f"❌ Error during analysis: {e}")
-                        logger.error(f"Cross-case analysis error: {e}", exc_info=True)
-                        st.info("📝 Check the console logs for detailed error information")
+                        
+                        # Connections
+                        if result['connections']:
+                            st.markdown("---")
+                            st.subheader(f"🔗 Connections Found ({len(result['connections'])})")
+
+                            for i, conn in enumerate(result['connections'], 1):
+                                with st.expander(
+                                    f"🔗 Connection {i}: {conn['case_1']} ↔️ {conn['case_2']} "
+                                    f"(Strength: {conn['connection_strength']:.0%})",
+                                    expanded=True
+                                ):
+                                    st.markdown('<div class="connection-card">', unsafe_allow_html=True)
+                                    st.markdown(f"**Summary:** {conn['summary']}")
+                                    st.markdown(f"**Connection Strength:** {conn['connection_strength']:.0%}")
+                                    st.markdown(f"**Shared Entities:** {len(conn['shared_entities'])}")
+
+                                    # Display shared entities
+                                    if conn['shared_entities']:
+                                        st.markdown("#### 📦 Shared Entities:")
+
+                                        for entity in conn['shared_entities']:
+                                            entity_type = entity['entity_type']
+                                            entity_value = entity['entity_value']
+                                            confidence = entity['confidence']
+                                            context = entity['context']
+                                            cases_list = entity['cases']
+
+                                            # Icon based on entity type
+                                            icon = {
+                                                'phone': '📞',
+                                                'email': '📧',
+                                                'crypto_wallet': '💰',
+                                                'name': '👤',
+                                                'device': '📱',
+                                                'location': '📍'
+                                            }.get(entity_type, '🔸')
+
+                                            # Color based on confidence
+                                            if confidence >= 0.8:
+                                                confidence_color = '🟢'  # Green
+                                            elif confidence >= 0.5:
+                                                confidence_color = '🟡'  # Yellow
+                                            else:
+                                                confidence_color = '🔴'  # Red
+
+                                            st.markdown(
+                                                f"{icon} **{entity_type.replace('_', ' ').title()}:** `{entity_value}`  "
+                                                f"{confidence_color} {confidence:.0%} confidence  "
+                                                f"\n   📁 Found in: {', '.join(cases_list)}  "
+                                                f"\n   📝 Context: {context}"
+                                            )
+                                            st.markdown("---")
+                                    st.markdown('</div>', unsafe_allow_html=True)
+                        # Export results
+                        st.markdown('<div class="config-panel"><div class="panel-title">Export Results</div>', unsafe_allow_html=True)
+                        
+                        # Prepare export data
+                        export_json = json.dumps(result, indent=2)
+                        
+                        col1, col2 = st.columns(2)
+                        with col1:
+                            st.download_button(
+                                label="💾 Download JSON",
+                                data=export_json,
+                                file_name=f"cross_case_analysis_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
+                                mime="application/json",
+                                use_container_width=True
+                            )
+                        
+                        with col2:
+                            # Create markdown report
+                            md_report = "# Cross-Case Analysis Report\n\n"
+                            md_report += f"**Generated:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+                            md_report += f"**Cases Analyzed:** {', '.join(cross_case_selection)}\n\n"
+                            md_report += f"**Connections Found:** {result['total_connections']}\n\n"
+                            md_report += f"**Processing Time:** {result['processing_time']:.1f}s\n\n"
+                            
+                            if result.get('analysis_summary'):
+                                md_report += f"## AI Summary\n\n{result['analysis_summary']}\n\n"
+                            
+                            md_report += "## Connections\n\n"
+                            for i, conn in enumerate(result['connections'], 1):
+                                md_report += f"### Connection {i}: {conn['case_1']} ↔ {conn['case_2']}\n\n"
+                                md_report += f"- **Summary:** {conn['summary']}\n"
+                                md_report += f"- **Strength:** {conn['connection_strength']:.0%}\n"
+                                md_report += f"- **Shared Entities:** {len(conn['shared_entities'])}\n\n"
+                            
+                            st.download_button(
+                                label="📝 Download Markdown",
+                                data=md_report,
+                                file_name=f"cross_case_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md",
+                                mime="text/markdown",
+                                use_container_width=True
+                            )
+                        st.markdown('</div>', unsafe_allow_html=True)
+                    else:
+                        st.error(f"❌ Analysis failed: {result.get('error', 'Unknown error')}")
+                        st.info("💡 **Tips:**")
+                        st.markdown("""
+                        - Ensure DeepSeek is installed: `ollama pull deepseek-v3.1:671b-cloud`
+                        - Or set OPENAI_API_KEY environment variable
+                        - Check logs for detailed error information
+                        - Ensure cases have overlapping data (contacts, messages, etc.)
+                        """)
+
+                except ImportError as e:
+                    st.error(f"❌ Cross-case analysis module not available: {e}")
+                    st.info("💡 Ensure backend modules are properly installed")
+                except Exception as e:
+                    st.error(f"❌ Error during analysis: {e}")
+                    logger.error(f"Cross-case analysis error: {e}", exc_info=True)
+                    st.info("📝 Check the console logs for detailed error information")
 
 
 def main():
