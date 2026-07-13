@@ -196,7 +196,8 @@ class UFDRStreamParser:
         start_time = datetime.now()
         
         # Use iterparse for memory-efficient parsing
-        for event, elem in ET.iterparse(xml_file, events=('end',), tag='*'):
+        # Security: Disable network access to prevent XXE
+        for event, elem in ET.iterparse(xml_file, events=('end',), tag='*', no_network=True):
             self._process_element(elem)
             
             # Clear element to save memory
