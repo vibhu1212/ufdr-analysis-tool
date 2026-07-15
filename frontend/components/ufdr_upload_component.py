@@ -545,6 +545,7 @@ def auto_process_media(case_id):
 
 # Additional utility functions
 
+@st.cache_data(ttl=2)
 def get_case_statistics(case_id):
     """Get statistics for a case from database."""
     try:
