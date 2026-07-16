@@ -334,57 +334,74 @@ class JSONLToSQLIngester:
             logger.warning(f"Media file not found: {jsonl_path} or {json_path}")
             return
             
+        chunk_size = 500
+        buffer = []
+
+        def flush_buffer():
+            if not buffer:
+                return
+
+            # Pre-fetch existing hashes in bulk to prevent N+1 query problem
+            hashes_in_chunk = [d.get('sha256') for d in buffer if d.get('sha256')]
+            existing_hashes = set()
+            if hashes_in_chunk:
+                existing_records = session.query(Media.sha256).filter(Media.sha256.in_(hashes_in_chunk)).all()
+                existing_hashes = {record[0] for record in existing_records if record[0]}
+
+            for data in buffer:
+                sha256_hash = data.get('sha256')
+                if sha256_hash and sha256_hash in existing_hashes:
+                    logger.debug(f"Media with SHA256 {sha256_hash[:16]}... already exists, skipping")
+                    continue
+                if sha256_hash:
+                    existing_hashes.add(sha256_hash)
+
+                # Parse timestamp
+                timestamp = data.get('timestamp')
+                if timestamp and isinstance(timestamp, str):
+                    try:
+                        timestamp = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+                    except:
+                        timestamp = None
+
+                media = Media(
+                    media_id=data.get('id', str(uuid.uuid4())),
+                    case_id=case_id,
+                    device_id=data.get('device_id'),
+                    filename=data.get('filename'),
+                    media_type=data.get('media_type'),
+                    sha256=sha256_hash,
+                    phash=data.get('phash'),
+                    ocr_text=data.get('ocr_text'),
+                    caption=data.get('caption'),
+                    timestamp=timestamp,
+                    file_size=data.get('file_size'),
+                    source_path=data.get('source_path')
+                )
+                session.add(media)
+                self.stats['media'] += 1
+
+            session.commit()
+            buffer.clear()
+
         with open(path_to_use, 'r', encoding='utf-8') as f:
             if is_jsonl:
                 for line in f:
                     if line.strip():
-                        data = json.loads(line)
-                        self._add_media(session, data, case_id)
+                        buffer.append(json.loads(line))
+                        if len(buffer) >= chunk_size:
+                            flush_buffer()
             else:
                 media_list = json.load(f)
                 if not isinstance(media_list, list):
                     media_list = [media_list]
                 for data in media_list:
-                    self._add_media(session, data, case_id)
+                    buffer.append(data)
+                    if len(buffer) >= chunk_size:
+                        flush_buffer()
         
-        session.commit()
+        flush_buffer()
         logger.info(f"  Ingested {self.stats['media']} media items")
-    
-    def _add_media(self, session, data: dict, case_id: str):
-        """Add a single media item to database"""
-        sha256_hash = data.get('sha256')
-        
-        # Check if media with this SHA256 already exists
-        if sha256_hash:
-            existing_media = session.query(Media).filter_by(sha256=sha256_hash).first()
-            if existing_media:
-                logger.debug(f"Media with SHA256 {sha256_hash[:16]}... already exists, skipping")
-                return  # Skip duplicate
-        
-        # Parse timestamp
-        timestamp = data.get('timestamp')
-        if timestamp and isinstance(timestamp, str):
-            try:
-                timestamp = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
-            except:
-                timestamp = None
-        
-        media = Media(
-            media_id=data.get('id', str(uuid.uuid4())),
-            case_id=case_id,
-            device_id=data.get('device_id'),
-            filename=data.get('filename'),
-            media_type=data.get('media_type'),
-            sha256=sha256_hash,
-            phash=data.get('phash'),
-            ocr_text=data.get('ocr_text'),
-            caption=data.get('caption'),
-            timestamp=timestamp,
-            file_size=data.get('file_size'),
-            source_path=data.get('source_path')
-        )
-        session.add(media)
-        self.stats['media'] += 1
     
     def _ingest_locations(self, session, jsonl_path: Path, case_id: str):
         """Ingest locations from JSON/JSONL"""
