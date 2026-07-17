@@ -148,18 +148,14 @@ class SQLValidator:
     
     def _has_multiple_statements(self, sql: str) -> bool:
         """Check if query contains multiple statements"""
-        # Remove string literals to avoid false positives
-        sql_no_strings = re.sub(r"'[^']*'", '', sql)
-        sql_no_strings = re.sub(r'"[^"]*"', '', sql_no_strings)
-        
-        # Count semicolons
-        semicolons = sql_no_strings.count(';')
-        
-        # One trailing semicolon is OK
-        if semicolons == 1 and sql_no_strings.rstrip().endswith(';'):
-            return False
-        
-        return semicolons > 1
+        try:
+            parsed = sqlparse.parse(sql)
+            # Filter out empty statements (like trailing semicolons or whitespace)
+            statements = [stmt for stmt in parsed if str(stmt).strip() and str(stmt).strip() != ';']
+            return len(statements) > 1
+        except Exception:
+            # Fail closed on parsing errors
+            return True
     
     def _check_forbidden_keywords(self, sql: str) -> Optional[str]:
         """Check for forbidden SQL keywords"""
