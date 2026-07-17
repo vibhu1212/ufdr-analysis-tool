@@ -1816,6 +1816,7 @@ def page_cross_case_analysis():
     if not all_cases or len(all_cases) < 2:
         st.warning("⚠️ You need at least 2 cases in the database for cross-case analysis")
         st.info("📁 Upload more UFDR files to analyze connections between cases")
+        st.markdown('</div>', unsafe_allow_html=True) # End Case Selection Panel
     else:
         # Multi-select for cross-case analysis
         cross_case_selection = st.multiselect(
@@ -1826,7 +1827,9 @@ def page_cross_case_analysis():
             key="cross_case_select"
         )
         
-        if len(cross_case_selection) < 2:
+        is_valid = len(cross_case_selection) >= 2
+
+        if not is_valid:
             st.info("👉 Please select at least 2 cases to find connections")
         else:
             st.success(f"✅ Selected {len(cross_case_selection)} cases for analysis")
@@ -1846,12 +1849,12 @@ def page_cross_case_analysis():
                         st.metric("Contacts", stats.get('contacts', 0))
                     st.markdown("---")
             
-            # Analysis settings
-            st.markdown('</div>', unsafe_allow_html=True) # End Case Selection Panel
-            
+        # Analysis settings
+        st.markdown('</div>', unsafe_allow_html=True) # End Case Selection Panel
 
-            
-            if st.button("🔍 Analyze Connections", type="primary", use_container_width=True, key="cross_case_analyze_btn"):
+        help_text = "Analyze connections between selected cases" if is_valid else "Select at least 2 cases to enable analysis"
+        if st.button("🔍 Analyze Connections", type="primary", use_container_width=True, key="cross_case_analyze_btn", disabled=not is_valid, help=help_text):
+            if is_valid:
                 with st.spinner("🧠 AI is analyzing connections between cases... This may take 10-30 seconds..."):
                     try:
                         # Import cross-case analyzer
