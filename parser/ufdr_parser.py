@@ -13,6 +13,8 @@ from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, asdict
 from enum import Enum
 import lxml.etree as ET
+parser = ET.XMLParser(resolve_entities=False, no_network=True)
+ET.set_default_parser(parser)
 import phonenumbers
 from dateutil import parser as date_parser
 import hashlib
@@ -196,7 +198,7 @@ class UFDRStreamParser:
         start_time = datetime.now()
         
         # Use iterparse for memory-efficient parsing
-        for event, elem in ET.iterparse(xml_file, events=('end',), tag='*'):
+        for event, elem in ET.iterparse(xml_file, events=('end',), tag='*', no_network=True):
             self._process_element(elem)
             
             # Clear element to save memory
