@@ -29,6 +29,7 @@ pydantic>=2.0.0
 
 # === XML Processing ===
 lxml>=4.9.0
+defusedxml>=0.7.1
 xmltodict>=0.13.0
 
 # === Visualization ===
