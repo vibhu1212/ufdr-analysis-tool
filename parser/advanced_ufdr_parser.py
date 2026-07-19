@@ -967,14 +967,19 @@ class AdvancedUFDRParser:
                     device_info.get('owner')
                 ))
             
+            # ⚡ BOLT OPTIMIZATION: Replaced N+1 row-by-row inserts with executemany
+            # Expected impact: Dramatically faster database insertions by avoiding individual
+            # statement parsing and context switching overhead.
+
             # Store communications
-            for comm in data.get('communications', []):
-                cursor.execute("""
+            comms = data.get('communications', [])
+            if comms:
+                cursor.executemany("""
                     INSERT INTO communications
                     (case_id, comm_type, sender, recipient, text, timestamp,
                      app_name, metadata)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
+                """, [(
                     self.case_id,
                     comm.get('comm_type', 'unknown'),
                     comm.get('sender'),
@@ -983,16 +988,17 @@ class AdvancedUFDRParser:
                     comm.get('timestamp'),
                     comm.get('app_name'),
                     json.dumps(comm)
-                ))
-                self.stats['communications'] += 1
+                ) for comm in comms])
+                self.stats['communications'] += len(comms)
             
             # Store call logs
-            for call in data.get('call_logs', []):
-                cursor.execute("""
+            calls = data.get('call_logs', [])
+            if calls:
+                cursor.executemany("""
                     INSERT INTO call_logs
                     (case_id, call_type, caller, callee, timestamp, duration, metadata)
                     VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, (
+                """, [(
                     self.case_id,
                     call.get('call_type'),
                     call.get('caller'),
@@ -1000,32 +1006,34 @@ class AdvancedUFDRParser:
                     call.get('timestamp'),
                     call.get('duration', 0),
                     json.dumps(call)
-                ))
-                self.stats['call_logs'] += 1
+                ) for call in calls])
+                self.stats['call_logs'] += len(calls)
             
             # Store contacts
-            for contact in data.get('contacts', []):
-                cursor.execute("""
+            contacts = data.get('contacts', [])
+            if contacts:
+                cursor.executemany("""
                     INSERT INTO contacts
                     (case_id, contact_id, name, phone_numbers, emails, metadata)
                     VALUES (?, ?, ?, ?, ?, ?)
-                """, (
+                """, [(
                     self.case_id,
                     contact.get('contact_id'),
                     contact.get('name'),
                     json.dumps(contact.get('phone_numbers', [])),
                     json.dumps(contact.get('emails', [])),
                     json.dumps(contact)
-                ))
-                self.stats['contacts'] += 1
+                ) for contact in contacts])
+                self.stats['contacts'] += len(contacts)
             
             # Store locations
-            for location in data.get('locations', []):
-                cursor.execute("""
+            locations = data.get('locations', [])
+            if locations:
+                cursor.executemany("""
                     INSERT INTO locations
                     (case_id, timestamp, latitude, longitude, accuracy, address, metadata)
                     VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, (
+                """, [(
                     self.case_id,
                     location.get('timestamp'),
                     location.get('latitude'),
@@ -1033,8 +1041,8 @@ class AdvancedUFDRParser:
                     location.get('accuracy'),
                     location.get('address'),
                     json.dumps(location)
-                ))
-                self.stats['locations'] += 1
+                ) for location in locations])
+                self.stats['locations'] += len(locations)
             
             # Store detected patterns
             patterns = self.detect_suspicious_patterns(data)
