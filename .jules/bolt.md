@@ -1,3 +1,7 @@
 ## 2025-04-07 - [Optimize Database Batch Inserts]
 **Learning:** During database ingestion in `ingest/database_writer.py`, iterating over records and firing off a `SELECT` statement per record to check for duplicates created a severe N+1 problem. This slowed down ingestion significantly.
 **Action:** Replaced the N+1 `SELECT` statements with a batch pre-fetch strategy. Specifically, chunked records (e.g., 400 at a time) and used an `OR` chained query to load existing keys into memory for O(1) duplicate checking. This honors the SQLite parameter limit (<999) while radically reducing the number of round trips. Next time, always avoid N+1 database operations inside iteration blocks, especially during batch operations.
+
+## 2025-04-07 - [Optimize Database Batch Inserts in UFDR Parser]
+**Learning:** During database ingestion in `parser/advanced_ufdr_parser.py`, iterating over records (communications, call logs, contacts, locations) and firing off a `cursor.execute` statement per record created a severe N+1 insert performance bottleneck. This slows down ingestion significantly, especially for large extractions.
+**Action:** Replaced the N+1 `INSERT` statements with a batch pre-fetch strategy using `cursor.executemany` by passing a list comprehension. This drastically reduces the number of round trips and query parsing overhead. Next time, always avoid N+1 database insert operations inside iteration blocks for bulk data loading.
