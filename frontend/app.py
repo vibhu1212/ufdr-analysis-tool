@@ -1707,73 +1707,64 @@ def page_network_graphs():
             col1, col2, col3, col4 = st.columns(4)
             
             with col1:
-                if st.button("📄 Export CSV", key="cent_export_csv"):
+                csv_key = f"csv_{selected_case}_{top_n}"
+                if st.button("📄 Generate CSV", key="cent_export_csv"):
                     try:
                         from visualization.graph_export import GraphExporter
                         db_path = str(project_root / "forensic_data.db")
                         exporter = GraphExporter(db_path=db_path)
-                        csv_path = exporter.export_centrality_scores(
-                            case_id=selected_case,
-                            format='csv',
-                            top_n=top_n
-                        )
+                        csv_path = exporter.export_centrality_scores(case_id=selected_case, format='csv', top_n=top_n)
                         if csv_path and os.path.exists(csv_path):
-                            with open(csv_path, 'rb') as f:
-                                st.download_button(
-                                    label="Download CSV",
-                                    data=f,
-                                    file_name=os.path.basename(csv_path),
-                                    mime="text/csv",
-                                    key="cent_dl_csv"
-                                )
+                            st.session_state[csv_key] = csv_path
                     except Exception as e:
                         st.error(f"Export failed: {e}")
+
+                if csv_key in st.session_state:
+                    if os.path.exists(st.session_state[csv_key]):
+                        with open(st.session_state[csv_key], 'rb') as f:
+                            st.download_button(label="⬇️ Download CSV", data=f, file_name=os.path.basename(st.session_state[csv_key]), mime="text/csv", key="cent_dl_csv")
+                    else:
+                        del st.session_state[csv_key]
             
             with col2:
-                if st.button("📊 Export Excel", key="cent_export_excel"):
+                excel_key = f"excel_{selected_case}_{top_n}"
+                if st.button("📊 Generate Excel", key="cent_export_excel"):
                     try:
                         from visualization.graph_export import GraphExporter
                         db_path = str(project_root / "forensic_data.db")
                         exporter = GraphExporter(db_path=db_path)
-                        excel_path = exporter.export_centrality_scores(
-                            case_id=selected_case,
-                            format='excel',
-                            top_n=top_n
-                        )
+                        excel_path = exporter.export_centrality_scores(case_id=selected_case, format='excel', top_n=top_n)
                         if excel_path and os.path.exists(excel_path):
-                            with open(excel_path, 'rb') as f:
-                                st.download_button(
-                                    label="Download Excel",
-                                    data=f,
-                                    file_name=os.path.basename(excel_path),
-                                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                    key="cent_dl_excel"
-                                )
+                            st.session_state[excel_key] = excel_path
                     except Exception as e:
                         st.error(f"Export failed: {e}")
+
+                if excel_key in st.session_state:
+                    if os.path.exists(st.session_state[excel_key]):
+                        with open(st.session_state[excel_key], 'rb') as f:
+                            st.download_button(label="⬇️ Download Excel", data=f, file_name=os.path.basename(st.session_state[excel_key]), mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="cent_dl_excel")
+                    else:
+                        del st.session_state[excel_key]
             
             with col3:
-                if st.button("📋 Export JSON", key="cent_export_json"):
+                json_key = f"json_{selected_case}_{top_n}"
+                if st.button("📋 Generate JSON", key="cent_export_json"):
                     try:
                         from visualization.graph_export import GraphExporter
                         db_path = str(project_root / "forensic_data.db")
                         exporter = GraphExporter(db_path=db_path)
-                        json_path = exporter.export_centrality_scores(
-                            case_id=selected_case,
-                            format='json',
-                            top_n=top_n
-                        )
+                        json_path = exporter.export_centrality_scores(case_id=selected_case, format='json', top_n=top_n)
                         if json_path and os.path.exists(json_path):
-                            with open(json_path, 'rb') as f:
-                                st.download_button(
-                                    label="Download JSON",
-                                    data=f,
-                                    file_name=os.path.basename(json_path),
-                                    mime="application/json",
-                                    key="cent_dl_json"
-                                )
+                            st.session_state[json_key] = json_path
                     except Exception as e:
                         st.error(f"Export failed: {e}")
+
+                if json_key in st.session_state:
+                    if os.path.exists(st.session_state[json_key]):
+                        with open(st.session_state[json_key], 'rb') as f:
+                            st.download_button(label="⬇️ Download JSON", data=f, file_name=os.path.basename(st.session_state[json_key]), mime="application/json", key="cent_dl_json")
+                    else:
+                        del st.session_state[json_key]
             
             with col4:
                 if st.button("📁 Full Report", key="cent_full_report"):
