@@ -1,3 +1,6 @@
 ## 2025-04-07 - Streamlit Button Invalid Width Argument
 **Learning:** In Streamlit, applying `width="stretch"` to native components like `st.button` or `st.dataframe` does not throw an error but is an invalid argument. It fails silently.
 **Action:** Always use `use_container_width=True` to expand components to the column or container width in Streamlit, avoiding `width="stretch"`. Additionally, when making basic interaction components like `st.button`, use the `help` argument to easily provide context as a tooltip on hover.
+## 2024-07-20 - Fix disappearing download buttons
+**Learning:** Streamlit Anti-Pattern: Avoid nesting `st.download_button` inside an `st.button` click block, as the button vanishes on script rerun. When managing download visibility via `st.session_state`, ensure the state key uniquely includes all relevant parameters (e.g., `top_n`, `selected_case`) so users can regenerate if parameters change. Additionally, check if the cached file path still exists on disk before rendering the download button; if not, clear the state.
+**Action:** When implementing download buttons, always use `st.session_state` with unique keys incorporating user parameters. Do not nest `st.download_button` directly inside `if st.button(...)`.
