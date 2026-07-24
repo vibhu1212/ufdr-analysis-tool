@@ -334,28 +334,56 @@ class JSONLToSQLIngester:
             logger.warning(f"Media file not found: {jsonl_path} or {json_path}")
             return
             
+        chunk_size = 400
+        def process_chunk(chunk):
+            if not chunk:
+                return
+            hashes_in_chunk = [m.get('sha256') for m in chunk if m.get('sha256')]
+            existing_hashes = set()
+
+            if hashes_in_chunk:
+                existing = session.query(Media.sha256).filter(Media.sha256.in_(hashes_in_chunk)).all()
+                existing_hashes = {r[0] for r in existing}
+
+            seen_in_chunk = set()
+
+            for data in chunk:
+                sha256_hash = data.get('sha256')
+                if sha256_hash:
+                    if sha256_hash in existing_hashes or sha256_hash in seen_in_chunk:
+                        logger.debug(f"Media with SHA256 {sha256_hash[:16]}... already exists, skipping")
+                        continue
+                    seen_in_chunk.add(sha256_hash)
+                self._add_media(session, data, case_id, skip_check=True)
+
         with open(path_to_use, 'r', encoding='utf-8') as f:
             if is_jsonl:
+                chunk = []
                 for line in f:
                     if line.strip():
-                        data = json.loads(line)
-                        self._add_media(session, data, case_id)
+                        import json
+                        chunk.append(json.loads(line))
+                        if len(chunk) >= chunk_size:
+                            process_chunk(chunk)
+                            chunk = []
+                process_chunk(chunk)
             else:
+                import json
                 media_list = json.load(f)
                 if not isinstance(media_list, list):
                     media_list = [media_list]
-                for data in media_list:
-                    self._add_media(session, data, case_id)
+                for i in range(0, len(media_list), chunk_size):
+                    process_chunk(media_list[i:i+chunk_size])
         
         session.commit()
         logger.info(f"  Ingested {self.stats['media']} media items")
     
-    def _add_media(self, session, data: dict, case_id: str):
+    def _add_media(self, session, data: dict, case_id: str, skip_check: bool = False):
         """Add a single media item to database"""
         sha256_hash = data.get('sha256')
         
         # Check if media with this SHA256 already exists
-        if sha256_hash:
+        if sha256_hash and not skip_check:
             existing_media = session.query(Media).filter_by(sha256=sha256_hash).first()
             if existing_media:
                 logger.debug(f"Media with SHA256 {sha256_hash[:16]}... already exists, skipping")

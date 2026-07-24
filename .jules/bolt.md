@@ -1,3 +1,11 @@
 ## 2025-04-07 - [Optimize Database Batch Inserts]
 **Learning:** During database ingestion in `ingest/database_writer.py`, iterating over records and firing off a `SELECT` statement per record to check for duplicates created a severe N+1 problem. This slowed down ingestion significantly.
 **Action:** Replaced the N+1 `SELECT` statements with a batch pre-fetch strategy. Specifically, chunked records (e.g., 400 at a time) and used an `OR` chained query to load existing keys into memory for O(1) duplicate checking. This honors the SQLite parameter limit (<999) while radically reducing the number of round trips. Next time, always avoid N+1 database operations inside iteration blocks, especially during batch operations.
+
+## 2024-05-17 - [Optimize Media Database Batch Inserts]
+**Learning:** During database ingestion in `database/jsonl_to_sql.py`, iterating over records and firing off a `SELECT` statement per record to check for duplicate media by `sha256` hash created a severe N+1 problem, slowing down ingestion significantly.
+**Action:** Replaced the N+1 `SELECT` statements with a batch pre-fetch strategy. Specifically, chunked records (e.g., 400 at a time) and used an `.in_()` clause query to load existing hashes into memory for O(1) duplicate checking. This honors the SQLite parameter limit (<999) while radically reducing the number of round trips. Ensure intra-chunk deduplication by dynamically adding newly seen unique keys to the pre-fetched set during the loop. Next time, always avoid N+1 database operations inside iteration blocks, especially during batch operations.
+
+## 2024-05-17 - [OOM Vulnerability in Batch Operations]
+**Learning:** When addressing N+1 query problems using chunked batch pre-fetching, it is critical not to accidentally load the entire file/dataset into memory before chunking, especially for file formats like JSONL designed for streaming large datasets.
+**Action:** Always stream the data into memory iteratively. Keep an accumulator (chunk buffer) and yield/process it when the size limit is reached. Ensure any helper methods mutated to bypass duplicate checks explicitly use a flag like `skip_check=True` with a safe default `skip_check=False` to prevent silent bugs if called externally.
