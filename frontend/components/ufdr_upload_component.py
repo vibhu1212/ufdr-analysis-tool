@@ -97,12 +97,14 @@ def render_ufdr_upload():
         st.markdown("</div>", unsafe_allow_html=True) # Close glass card
         
         # Validation
-        if not case_name or not examiner_name:
+        is_valid = bool(case_name and examiner_name)
+        if not is_valid:
             st.warning("⚠️ Please provide at least a Case Name and Examiner Name before uploading")
-            return
+
+        button_help = "Upload and process UFDR file" if is_valid else "Please provide Case Name and Examiner Name to enable uploading"
         
         # Process button
-        if st.button("🚀 Upload and Process", type="primary", use_container_width=True):
+        if st.button("🚀 Upload and Process", type="primary", use_container_width=True, disabled=not is_valid, help=button_help):
             case_metadata = {
                 "case_name": case_name,
                 "examiner_name": examiner_name,
