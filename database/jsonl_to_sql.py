@@ -199,38 +199,45 @@ class JSONLToSQLIngester:
             logger.warning(f"Messages file not found: {jsonl_path} or {json_path}")
             return
             
+        messages_to_add = []
+        batch_size = 1000
+
+        def flush_batch():
+            if messages_to_add:
+                session.bulk_save_objects(messages_to_add)
+                self.stats['messages'] += len(messages_to_add)
+                messages_to_add.clear()
+                session.commit()
+                logger.info(f"  Ingested {self.stats['messages']} messages...")
+
         with open(path_to_use, 'r', encoding='utf-8') as f:
             if is_jsonl:
                 for line in f:
                     if line.strip():
                         data = json.loads(line)
-                        self._add_message(session, data, case_id)
-                        if self.stats['messages'] % 1000 == 0:
-                            session.commit()
-                            logger.info(f"  Ingested {self.stats['messages']} messages...")
+                        messages_to_add.append(self._create_message_obj(data, case_id))
+                        if len(messages_to_add) >= batch_size:
+                            flush_batch()
             else:
                 messages_list = json.load(f)
                 if not isinstance(messages_list, list):
                     messages_list = [messages_list]
                 for data in messages_list:
-                    self._add_message(session, data, case_id)
-                    if self.stats['messages'] % 1000 == 0:
-                        session.commit()
-                        logger.info(f"  Ingested {self.stats['messages']} messages...")
-        
-        session.commit()
+                    messages_to_add.append(self._create_message_obj(data, case_id))
+                    if len(messages_to_add) >= batch_size:
+                        flush_batch()
+
+        flush_batch()
         logger.info(f"  [OK] Ingested {self.stats['messages']} messages")
-    
-    def _add_message(self, session, data: dict, case_id: str):
-        """Add a single message to database"""
-        # Normalize phone numbers
+
+    def _create_message_obj(self, data: dict, case_id: str):
+        """Create a Message object"""
         sender_raw = data.get('from_person') or data.get('from') or data.get('sender')
         receiver_raw = data.get('to_person') or data.get('to') or data.get('receiver')
         
         sender_digits = normalize_phone_to_digits(sender_raw) if sender_raw else ''
         receiver_digits = normalize_phone_to_digits(receiver_raw) if receiver_raw else ''
         
-        # Parse timestamp
         timestamp = data.get('timestamp')
         if timestamp and isinstance(timestamp, str):
             try:
@@ -238,7 +245,7 @@ class JSONLToSQLIngester:
             except:
                 timestamp = None
         
-        message = Message(
+        return Message(
             msg_id=data.get('id', str(uuid.uuid4())),
             case_id=case_id,
             device_id=data.get('device_id'),
@@ -254,7 +261,11 @@ class JSONLToSQLIngester:
             is_deleted=data.get('is_deleted', False),
             source_path=data.get('source_path')
         )
-        session.add(message)
+
+    def _add_message(self, session, data: dict, case_id: str):
+        """Backward compatibility for any other scripts using this directly"""
+        msg = self._create_message_obj(data, case_id)
+        session.add(msg)
         self.stats['messages'] += 1
     
     def _ingest_calls(self, session, jsonl_path: Path, case_id: str):
@@ -271,24 +282,38 @@ class JSONLToSQLIngester:
             logger.warning(f"Calls file not found: {jsonl_path} or {json_path}")
             return
             
+        calls_to_add = []
+        batch_size = 1000
+
+        def flush_batch():
+            if calls_to_add:
+                session.bulk_save_objects(calls_to_add)
+                self.stats['calls'] += len(calls_to_add)
+                calls_to_add.clear()
+
         with open(path_to_use, 'r', encoding='utf-8') as f:
             if is_jsonl:
                 for line in f:
                     if line.strip():
                         data = json.loads(line)
-                        self._add_call(session, data, case_id)
+                        calls_to_add.append(self._create_call_obj(data, case_id))
+                        if len(calls_to_add) >= batch_size:
+                            flush_batch()
             else:
                 calls_list = json.load(f)
                 if not isinstance(calls_list, list):
                     calls_list = [calls_list]
                 for data in calls_list:
-                    self._add_call(session, data, case_id)
-        
+                    calls_to_add.append(self._create_call_obj(data, case_id))
+                    if len(calls_to_add) >= batch_size:
+                        flush_batch()
+
+        flush_batch()
         session.commit()
         logger.info(f"  Ingested {self.stats['calls']} calls")
     
-    def _add_call(self, session, data: dict, case_id: str):
-        """Add a single call to database"""
+    def _create_call_obj(self, data: dict, case_id: str):
+        """Create a Call object"""
         # Normalize phone numbers  
         caller_raw = data.get('from_person') or data.get('caller')
         receiver_raw = data.get('to_person') or data.get('receiver')
@@ -304,7 +329,7 @@ class JSONLToSQLIngester:
             except:
                 timestamp = None
         
-        call = Call(
+        return Call(
             call_id=data.get('id', str(uuid.uuid4())),
             case_id=case_id,
             device_id=data.get('device_id'),
@@ -317,6 +342,10 @@ class JSONLToSQLIngester:
             direction=data.get('direction', 'unknown'),
             source_path=data.get('source_path')
         )
+
+    def _add_call(self, session, data: dict, case_id: str):
+        """Backward compatibility for any other scripts using this directly"""
+        call = self._create_call_obj(data, case_id)
         session.add(call)
         self.stats['calls'] += 1
     
@@ -400,24 +429,38 @@ class JSONLToSQLIngester:
             logger.warning(f"Locations file not found: {jsonl_path} or {json_path}")
             return
             
+        locations_to_add = []
+        batch_size = 1000
+
+        def flush_batch():
+            if locations_to_add:
+                session.bulk_save_objects(locations_to_add)
+                self.stats['locations'] += len(locations_to_add)
+                locations_to_add.clear()
+
         with open(path_to_use, 'r', encoding='utf-8') as f:
             if is_jsonl:
                 for line in f:
                     if line.strip():
                         data = json.loads(line)
-                        self._add_location(session, data, case_id)
+                        locations_to_add.append(self._create_location_obj(data, case_id))
+                        if len(locations_to_add) >= batch_size:
+                            flush_batch()
             else:
                 locations_list = json.load(f)
                 if not isinstance(locations_list, list):
                     locations_list = [locations_list]
                 for data in locations_list:
-                    self._add_location(session, data, case_id)
-        
+                    locations_to_add.append(self._create_location_obj(data, case_id))
+                    if len(locations_to_add) >= batch_size:
+                        flush_batch()
+
+        flush_batch()
         session.commit()
         logger.info(f"  Ingested {self.stats['locations']} locations")
     
-    def _add_location(self, session, data: dict, case_id: str):
-        """Add a single location to database"""
+    def _create_location_obj(self, data: dict, case_id: str):
+        """Create a Location object"""
         # Parse timestamp
         timestamp = data.get('timestamp')
         if timestamp and isinstance(timestamp, str):
@@ -426,7 +469,7 @@ class JSONLToSQLIngester:
             except:
                 timestamp = None
         
-        location = Location(
+        return Location(
             location_id=data.get('id', str(uuid.uuid4())),
             case_id=case_id,
             device_id=data.get('device_id'),
@@ -437,6 +480,10 @@ class JSONLToSQLIngester:
             timestamp=timestamp,
             source_path=data.get('source_path')
         )
+
+    def _add_location(self, session, data: dict, case_id: str):
+        """Backward compatibility for any other scripts using this directly"""
+        location = self._create_location_obj(data, case_id)
         session.add(location)
         self.stats['locations'] += 1
     
