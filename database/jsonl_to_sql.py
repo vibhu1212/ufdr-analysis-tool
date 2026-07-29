@@ -334,32 +334,65 @@ class JSONLToSQLIngester:
             logger.warning(f"Media file not found: {jsonl_path} or {json_path}")
             return
             
-        with open(path_to_use, 'r', encoding='utf-8') as f:
-            if is_jsonl:
-                for line in f:
-                    if line.strip():
-                        data = json.loads(line)
-                        self._add_media(session, data, case_id)
-            else:
-                media_list = json.load(f)
-                if not isinstance(media_list, list):
-                    media_list = [media_list]
-                for data in media_list:
-                    self._add_media(session, data, case_id)
+        def chunk_iterator():
+            with open(path_to_use, 'r', encoding='utf-8') as f:
+                if is_jsonl:
+                    chunk = []
+                    for line in f:
+                        if line.strip():
+                            chunk.append(json.loads(line))
+                            if len(chunk) >= 900:
+                                yield chunk
+                                chunk = []
+                    if chunk:
+                        yield chunk
+                else:
+                    media_list = json.load(f)
+                    if not isinstance(media_list, list):
+                        media_list = [media_list]
+                    for i in range(0, len(media_list), 900):
+                        yield media_list[i:i+900]
+
+        for chunk in chunk_iterator():
+            hashes_in_chunk = [m.get('sha256') for m in chunk if m.get('sha256')]
+
+            existing_hashes = set()
+            if hashes_in_chunk:
+                existing_records = session.query(Media.sha256).filter(Media.sha256.in_(hashes_in_chunk)).all()
+                existing_hashes = {r[0] for r in existing_records if r[0]}
+
+            seen_in_chunk = set()
+            objects_to_add = []
+
+            for data in chunk:
+                sha256_hash = data.get('sha256')
+                if sha256_hash:
+                    if sha256_hash in existing_hashes or sha256_hash in seen_in_chunk:
+                        continue
+                    seen_in_chunk.add(sha256_hash)
+
+                # ⚡ Bolt Optimization: Batch pre-fetch existing records to avoid N+1 SELECT queries
+                media_obj = self._add_media(session, data, case_id, skip_check=True)
+                if media_obj:
+                    objects_to_add.append(media_obj)
+
+            if objects_to_add:
+                session.bulk_save_objects(objects_to_add)
+                self.stats['media'] += len(objects_to_add)
         
         session.commit()
         logger.info(f"  Ingested {self.stats['media']} media items")
     
-    def _add_media(self, session, data: dict, case_id: str):
+    def _add_media(self, session, data: dict, case_id: str, skip_check: bool = False):
         """Add a single media item to database"""
         sha256_hash = data.get('sha256')
         
         # Check if media with this SHA256 already exists
-        if sha256_hash:
+        if not skip_check and sha256_hash:
             existing_media = session.query(Media).filter_by(sha256=sha256_hash).first()
             if existing_media:
                 logger.debug(f"Media with SHA256 {sha256_hash[:16]}... already exists, skipping")
-                return  # Skip duplicate
+                return None  # Skip duplicate
         
         # Parse timestamp
         timestamp = data.get('timestamp')
@@ -383,8 +416,10 @@ class JSONLToSQLIngester:
             file_size=data.get('file_size'),
             source_path=data.get('source_path')
         )
-        session.add(media)
-        self.stats['media'] += 1
+        if not skip_check:
+            session.add(media)
+            self.stats['media'] += 1
+        return media
     
     def _ingest_locations(self, session, jsonl_path: Path, case_id: str):
         """Ingest locations from JSON/JSONL"""
