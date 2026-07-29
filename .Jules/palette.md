@@ -2,3 +2,7 @@
 **Learning:** Using invalid kwargs like `width="stretch"` in Streamlit `st.button` fails silently, leaving buttons unaligned and poorly structured. In addition, providing tooltips (`help` parameter) is crucial for primary action buttons to improve user confidence and accessibility.
 **Action:** Always use `use_container_width=True` for column-filling buttons and include `help` descriptions for UI accessibility and user guidance.
 ## 2024-03-24 - Initial Learnings\n**Learning:** This repo is a Streamlit application primarily, with some minimal React code in `frontend/src/`. It doesn't use `package.json` or standard node package managers at the root level.\n**Action:** Focus on Streamlit UI elements in Python, or the specific React file if applicable, but note that standard `pnpm` commands might not apply if it's not a standard node project.
+
+## 2024-05-15 - Streamlit Form Validation Pattern
+**Learning:** Using early `return` statements for form validation in Streamlit causes components below it (like submit buttons) to disappear from the UI completely, leading to a jarring user experience where the call-to-action is invisible.
+**Action:** Instead of early returns, explicitly evaluate form validity (e.g., `is_valid = bool(...)`), render buttons unconditionally, and use `disabled=not is_valid` combined with a dynamic `help` tooltip to explain required actions.
