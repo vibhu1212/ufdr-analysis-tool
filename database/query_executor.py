@@ -101,7 +101,8 @@ class QueryExecutor:
                 sql: str,
                 user: str = "system",
                 validate: bool = True,
-                sanitize: bool = True) -> QueryResult:
+                sanitize: bool = True,
+                params: Optional[Dict[str, Any]] = None) -> QueryResult:
         """
         Execute SQL query with validation and audit logging
         
@@ -138,7 +139,7 @@ class QueryExecutor:
             
             try:
                 # Wrap SQL in text() for SQLAlchemy 2.x compatibility
-                result_proxy = session.execute(text(sql))
+                result_proxy = session.execute(text(sql), params or {})
                 
                 # Fetch results
                 if result_proxy.returns_rows:
@@ -198,7 +199,8 @@ class QueryExecutor:
     def execute_and_format(self,
                           sql: str,
                           format: str = "dict",
-                          user: str = "system") -> Any:
+                          user: str = "system",
+                          params: Optional[Dict[str, Any]] = None) -> Any:
         """
         Execute query and return in specified format
         
@@ -210,7 +212,7 @@ class QueryExecutor:
         Returns:
             Results in requested format
         """
-        result = self.execute(sql, user=user)
+        result = self.execute(sql, user=user, params=params)
         
         if format == "dataframe" or format == "df":
             return result.to_dataframe()
@@ -257,13 +259,17 @@ class ForensicQueries:
     """Pre-built forensic analysis queries"""
     
     @staticmethod
+    def _escape(val: str) -> str:
+        return val.replace("'", "''")
+
+    @staticmethod
     def get_phone_suffix(case_id: str, suffix: str, limit: int = 100) -> str:
         """Get messages with phone numbers ending with suffix"""
         suffix_len = len(suffix)
         return f"""
         SELECT sender_raw AS phone, sender_digits, msg_id, text, timestamp, source_path 
         FROM messages 
-        WHERE case_id='{case_id}' AND sender_suffix_{suffix_len}='{suffix}' 
+        WHERE case_id='{ForensicQueries._escape(case_id)}' AND sender_suffix_{suffix_len}='{ForensicQueries._escape(suffix)}'
         ORDER BY timestamp DESC 
         LIMIT {limit};
         """
@@ -274,7 +280,7 @@ class ForensicQueries:
         return f"""
         SELECT sender_raw AS phone, sender_digits, msg_id, timestamp 
         FROM messages 
-        WHERE case_id='{case_id}' AND sender_digits LIKE '{prefix}%' 
+        WHERE case_id='{ForensicQueries._escape(case_id)}' AND sender_digits LIKE '{ForensicQueries._escape(prefix)}%'
         ORDER BY timestamp DESC 
         LIMIT {limit};
         """
@@ -285,7 +291,7 @@ class ForensicQueries:
         return f"""
         SELECT msg_id, sender_raw, receiver_raw, text, timestamp, source_path 
         FROM messages 
-        WHERE case_id='{case_id}' AND text LIKE '%{search_term}%' 
+        WHERE case_id='{ForensicQueries._escape(case_id)}' AND text LIKE '%{ForensicQueries._escape(search_term)}%'
         ORDER BY timestamp DESC 
         LIMIT {limit};
         """
@@ -300,7 +306,7 @@ class ForensicQueries:
             AVG(duration_seconds) as avg_duration,
             MAX(duration_seconds) as max_duration
         FROM calls 
-        WHERE case_id='{case_id}'
+        WHERE case_id='{ForensicQueries._escape(case_id)}'
         LIMIT 1;
         """
 
