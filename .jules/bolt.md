@@ -1,3 +1,6 @@
 ## 2025-04-07 - [Optimize Database Batch Inserts]
 **Learning:** During database ingestion in `ingest/database_writer.py`, iterating over records and firing off a `SELECT` statement per record to check for duplicates created a severe N+1 problem. This slowed down ingestion significantly.
 **Action:** Replaced the N+1 `SELECT` statements with a batch pre-fetch strategy. Specifically, chunked records (e.g., 400 at a time) and used an `OR` chained query to load existing keys into memory for O(1) duplicate checking. This honors the SQLite parameter limit (<999) while radically reducing the number of round trips. Next time, always avoid N+1 database operations inside iteration blocks, especially during batch operations.
+## 2024-05-23 - N+1 Bottleneck in Media Duplicate Check
+**Learning:** Performing a database `session.query(Media).filter_by().first()` internally inside `_add_media` causes massive N+1 query overhead for JSONL bulk ingestion, scaling linearly with file size.
+**Action:** Implement a chunked pre-fetch strategy using an explicit batch accumulator (< 999 for SQLite) and an `.in_()` clause. Introduce `skip_check=True` to the helper function to allow bypassing the internal check while keeping it functional for external calls. Maintain an intra-chunk set of dynamically updated unique keys to prevent duplicates within the same batch.
