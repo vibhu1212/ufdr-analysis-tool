@@ -199,29 +199,40 @@ class JSONLToSQLIngester:
             logger.warning(f"Messages file not found: {jsonl_path} or {json_path}")
             return
             
+        def process_chunk(chunk):
+            if not chunk: return
+            new_msgs = []
+            for data in chunk:
+                msg_obj = self._add_message(session, data, case_id, skip_add=True)
+                if msg_obj: new_msgs.append(msg_obj)
+            if new_msgs:
+                session.bulk_save_objects(new_msgs)
+                self.stats['messages'] += len(new_msgs)
+            chunk.clear()
+
         with open(path_to_use, 'r', encoding='utf-8') as f:
+            chunk = []
             if is_jsonl:
                 for line in f:
                     if line.strip():
-                        data = json.loads(line)
-                        self._add_message(session, data, case_id)
-                        if self.stats['messages'] % 1000 == 0:
-                            session.commit()
+                        chunk.append(json.loads(line))
+                        if len(chunk) >= 1000:
+                            process_chunk(chunk)
                             logger.info(f"  Ingested {self.stats['messages']} messages...")
             else:
                 messages_list = json.load(f)
-                if not isinstance(messages_list, list):
-                    messages_list = [messages_list]
+                if not isinstance(messages_list, list): messages_list = [messages_list]
                 for data in messages_list:
-                    self._add_message(session, data, case_id)
-                    if self.stats['messages'] % 1000 == 0:
-                        session.commit()
+                    chunk.append(data)
+                    if len(chunk) >= 1000:
+                        process_chunk(chunk)
                         logger.info(f"  Ingested {self.stats['messages']} messages...")
+            process_chunk(chunk)
         
         session.commit()
         logger.info(f"  [OK] Ingested {self.stats['messages']} messages")
     
-    def _add_message(self, session, data: dict, case_id: str):
+    def _add_message(self, session, data: dict, case_id: str, skip_add: bool = False):
         """Add a single message to database"""
         # Normalize phone numbers
         sender_raw = data.get('from_person') or data.get('from') or data.get('sender')
@@ -254,8 +265,10 @@ class JSONLToSQLIngester:
             is_deleted=data.get('is_deleted', False),
             source_path=data.get('source_path')
         )
-        session.add(message)
-        self.stats['messages'] += 1
+        if not skip_add:
+            session.add(message)
+            self.stats['messages'] += 1
+        return message
     
     def _ingest_calls(self, session, jsonl_path: Path, case_id: str):
         """Ingest calls from JSON/JSONL"""
@@ -334,32 +347,50 @@ class JSONLToSQLIngester:
             logger.warning(f"Media file not found: {jsonl_path} or {json_path}")
             return
             
+        def process_chunk(chunk):
+            if not chunk: return
+            hashes = [d.get('sha256') for d in chunk if d.get('sha256')]
+            seen = {m[0] for m in session.query(Media.sha256).filter(Media.sha256.in_(hashes)).all()} if hashes else set()
+            new_media = []
+            for data in chunk:
+                h = data.get('sha256')
+                if h and h in seen: continue
+                if h: seen.add(h)
+                media_obj = self._add_media(session, data, case_id, skip_check=True)
+                if media_obj: new_media.append(media_obj)
+            if new_media:
+                session.bulk_save_objects(new_media)
+                self.stats['media'] += len(new_media)
+            chunk.clear()
+
         with open(path_to_use, 'r', encoding='utf-8') as f:
+            chunk = []
             if is_jsonl:
                 for line in f:
                     if line.strip():
-                        data = json.loads(line)
-                        self._add_media(session, data, case_id)
+                        chunk.append(json.loads(line))
+                        if len(chunk) >= 500: process_chunk(chunk)
             else:
                 media_list = json.load(f)
-                if not isinstance(media_list, list):
-                    media_list = [media_list]
+                if not isinstance(media_list, list): media_list = [media_list]
                 for data in media_list:
-                    self._add_media(session, data, case_id)
+                    chunk.append(data)
+                    if len(chunk) >= 500: process_chunk(chunk)
+            process_chunk(chunk)
         
         session.commit()
         logger.info(f"  Ingested {self.stats['media']} media items")
     
-    def _add_media(self, session, data: dict, case_id: str):
+    def _add_media(self, session, data: dict, case_id: str, skip_check: bool = False):
         """Add a single media item to database"""
         sha256_hash = data.get('sha256')
         
         # Check if media with this SHA256 already exists
-        if sha256_hash:
+        if not skip_check and sha256_hash:
             existing_media = session.query(Media).filter_by(sha256=sha256_hash).first()
             if existing_media:
                 logger.debug(f"Media with SHA256 {sha256_hash[:16]}... already exists, skipping")
-                return  # Skip duplicate
+                return None  # Skip duplicate
         
         # Parse timestamp
         timestamp = data.get('timestamp')
@@ -383,8 +414,10 @@ class JSONLToSQLIngester:
             file_size=data.get('file_size'),
             source_path=data.get('source_path')
         )
-        session.add(media)
-        self.stats['media'] += 1
+        if not skip_check:
+            session.add(media)
+            self.stats['media'] += 1
+        return media
     
     def _ingest_locations(self, session, jsonl_path: Path, case_id: str):
         """Ingest locations from JSON/JSONL"""
