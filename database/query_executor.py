@@ -259,6 +259,8 @@ class ForensicQueries:
     @staticmethod
     def get_phone_suffix(case_id: str, suffix: str, limit: int = 100) -> str:
         """Get messages with phone numbers ending with suffix"""
+        case_id = str(case_id).replace("'", "''")
+        suffix = str(suffix).replace("'", "''")
         suffix_len = len(suffix)
         return f"""
         SELECT sender_raw AS phone, sender_digits, msg_id, text, timestamp, source_path 
@@ -271,6 +273,8 @@ class ForensicQueries:
     @staticmethod
     def get_phone_prefix(case_id: str, prefix: str, limit: int = 100) -> str:
         """Get messages with phone numbers starting with prefix"""
+        case_id = str(case_id).replace("'", "''")
+        prefix = str(prefix).replace("'", "''")
         return f"""
         SELECT sender_raw AS phone, sender_digits, msg_id, timestamp 
         FROM messages 
@@ -282,6 +286,8 @@ class ForensicQueries:
     @staticmethod
     def get_text_search(case_id: str, search_term: str, limit: int = 100) -> str:
         """Search messages by text content"""
+        case_id = str(case_id).replace("'", "''")
+        search_term = str(search_term).replace("'", "''")
         return f"""
         SELECT msg_id, sender_raw, receiver_raw, text, timestamp, source_path 
         FROM messages 
@@ -293,6 +299,7 @@ class ForensicQueries:
     @staticmethod
     def get_call_summary(case_id: str) -> str:
         """Get call summary statistics"""
+        case_id = str(case_id).replace("'", "''")
         return f"""
         SELECT 
             COUNT(*) as total_calls,
