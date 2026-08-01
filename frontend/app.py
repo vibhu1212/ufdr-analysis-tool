@@ -1707,7 +1707,7 @@ def page_network_graphs():
             col1, col2, col3, col4 = st.columns(4)
             
             with col1:
-                if st.button("📄 Export CSV", key="cent_export_csv"):
+                if st.button("📄 Export CSV", key="cent_export_csv", use_container_width=True, help="Download centrality scores as a CSV file"):
                     try:
                         from visualization.graph_export import GraphExporter
                         db_path = str(project_root / "forensic_data.db")
@@ -1730,7 +1730,7 @@ def page_network_graphs():
                         st.error(f"Export failed: {e}")
             
             with col2:
-                if st.button("📊 Export Excel", key="cent_export_excel"):
+                if st.button("📊 Export Excel", key="cent_export_excel", use_container_width=True, help="Download centrality scores as an Excel spreadsheet"):
                     try:
                         from visualization.graph_export import GraphExporter
                         db_path = str(project_root / "forensic_data.db")
@@ -1753,7 +1753,7 @@ def page_network_graphs():
                         st.error(f"Export failed: {e}")
             
             with col3:
-                if st.button("📋 Export JSON", key="cent_export_json"):
+                if st.button("📋 Export JSON", key="cent_export_json", use_container_width=True, help="Download raw centrality scores in JSON format"):
                     try:
                         from visualization.graph_export import GraphExporter
                         db_path = str(project_root / "forensic_data.db")
@@ -1776,7 +1776,7 @@ def page_network_graphs():
                         st.error(f"Export failed: {e}")
             
             with col4:
-                if st.button("📁 Full Report", key="cent_full_report"):
+                if st.button("📁 Full Report", key="cent_full_report", use_container_width=True, help="Generate a comprehensive investigation report"):
                     with st.spinner("Generating full investigation report..."):
                         try:
                             from visualization.graph_export import GraphExporter
