@@ -334,28 +334,89 @@ class JSONLToSQLIngester:
             logger.warning(f"Media file not found: {jsonl_path} or {json_path}")
             return
             
+        media_buffer = []
+        CHUNK_SIZE = 400
+
+        def _flush_media_buffer():
+            if not media_buffer:
+                return
+
+            # Pre-fetch existing hashes to check duplicates in O(1)
+            hashes_to_check = [m['sha256'] for m in media_buffer if m.get('sha256')]
+            existing_hashes = set()
+
+            if hashes_to_check:
+                existing_records = session.query(Media.sha256).filter(
+                    Media.sha256.in_(hashes_to_check)
+                ).all()
+                existing_hashes = {r[0] for r in existing_records}
+
+            objects_to_add = []
+            for data in media_buffer:
+                sha256_hash = data.get('sha256')
+                if sha256_hash and sha256_hash in existing_hashes:
+                    continue
+
+                # Intra-chunk deduplication
+                if sha256_hash:
+                    existing_hashes.add(sha256_hash)
+
+                timestamp = data.get('timestamp')
+                if timestamp and isinstance(timestamp, str):
+                    try:
+                        timestamp = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+                    except:
+                        timestamp = None
+
+                objects_to_add.append(Media(
+                    media_id=data.get('id', str(uuid.uuid4())),
+                    case_id=case_id,
+                    device_id=data.get('device_id'),
+                    filename=data.get('filename'),
+                    media_type=data.get('media_type'),
+                    sha256=sha256_hash,
+                    phash=data.get('phash'),
+                    ocr_text=data.get('ocr_text'),
+                    caption=data.get('caption'),
+                    timestamp=timestamp,
+                    file_size=data.get('file_size'),
+                    source_path=data.get('source_path')
+                ))
+
+            if objects_to_add:
+                session.bulk_save_objects(objects_to_add)
+                self.stats['media'] += len(objects_to_add)
+
+            media_buffer.clear()
+
         with open(path_to_use, 'r', encoding='utf-8') as f:
             if is_jsonl:
                 for line in f:
                     if line.strip():
                         data = json.loads(line)
-                        self._add_media(session, data, case_id)
+                        media_buffer.append(data)
+                        if len(media_buffer) >= CHUNK_SIZE:
+                            _flush_media_buffer()
             else:
                 media_list = json.load(f)
                 if not isinstance(media_list, list):
                     media_list = [media_list]
                 for data in media_list:
-                    self._add_media(session, data, case_id)
+                    media_buffer.append(data)
+                    if len(media_buffer) >= CHUNK_SIZE:
+                        _flush_media_buffer()
+
+        _flush_media_buffer()
         
         session.commit()
         logger.info(f"  Ingested {self.stats['media']} media items")
     
-    def _add_media(self, session, data: dict, case_id: str):
+    def _add_media(self, session, data: dict, case_id: str, skip_check: bool = False):
         """Add a single media item to database"""
         sha256_hash = data.get('sha256')
         
         # Check if media with this SHA256 already exists
-        if sha256_hash:
+        if sha256_hash and not skip_check:
             existing_media = session.query(Media).filter_by(sha256=sha256_hash).first()
             if existing_media:
                 logger.debug(f"Media with SHA256 {sha256_hash[:16]}... already exists, skipping")
