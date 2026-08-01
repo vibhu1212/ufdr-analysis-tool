@@ -209,7 +209,7 @@ def process_ufdr_file(uploaded_file, case_metadata):
         st.markdown("3. Go to **🕸️ Network & Graphs** to visualize connections")
         
         # Refresh button
-        if st.button("🔄 Upload Another File"):
+        if st.button("🔄 Upload Another File", use_container_width=True, help="Clear current form and upload a new file"):
             st.rerun()
         
     except Exception as e:
