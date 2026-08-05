@@ -490,12 +490,13 @@ def page_dashboard():
     st.subheader("📁 Case Selection")
     selected_case = st.selectbox(
         "Select a case to view details",
-        options=["-- Select a case --"] + cases,
-        index=0  # Default to placeholder
+        options=cases,
+        index=None,
+        placeholder="Select a case to view details..."
     )
     
-    # Check if placeholder is selected
-    if selected_case == "-- Select a case --":
+    # Check if a case is selected
+    if not selected_case:
         show_home_page()
         return
     
@@ -659,13 +660,14 @@ def page_network_graphs():
     
     selected_case = st.selectbox(
         "Select case for analysis",
-        options=["-- Select a case --"] + cases,
-        index=0,
+        options=cases,
+        index=None,
+        placeholder="Select case for analysis...",
         label_visibility="collapsed"
     )
     
-    # Check if placeholder is selected
-    if not selected_case or selected_case == "-- Select a case --":
+    # Check if a case is selected
+    if not selected_case:
         st.info("👉 Please select a case from the dropdown above to start analysis")
         return
     
